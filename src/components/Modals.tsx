@@ -1,0 +1,836 @@
+// Modais do ∞ Infinity Creator ∞ v2: Detalhes, Dica Inteligente, Conquistas e Configurações.
+// Created by Mlos
+import { useRef, useState } from "react";
+import {
+  BASICS,
+  CATALOG_SIZE,
+  RECIPE_COUNT,
+  catalogItem,
+  catalogUsage,
+  categoryLabel,
+  computeAchievements,
+  freshSave,
+  isValidSave,
+  itemInfo,
+  knownParents,
+  migrateSave,
+  type ItemId,
+  type SaveData,
+  type SmartHint,
+} from "../game";
+import type { DiscoveryMode } from "../storage";
+
+export const THEMES = [
+  { id: "vermelho", label: "Dark cósmico vermelho", swatch: "linear-gradient(135deg,#2a0a0e,#ff3b30)" },
+  { id: "roxo", label: "Dark cósmico roxo e azul", swatch: "linear-gradient(135deg,#150b33,#38bdf8)" },
+  { id: "alquimia", label: "Dark alquimia verde e dourado", swatch: "linear-gradient(135deg,#0c2412,#d4af37)" },
+  { id: "claro", label: "Claro minimalista", swatch: "linear-gradient(135deg,#ffffff,#dfe3ea)" },
+] as const;
+
+// ---------- Modal: Detalhes do Item ----------
+
+export function ItemDetailModal({
+  save,
+  id,
+  isHidden,
+  onToggleHide,
+  onAddToBoard,
+  onClose,
+}: {
+  save: SaveData;
+  id: ItemId;
+  isHidden: boolean;
+  onToggleHide: () => void;
+  onAddToBoard: () => void;
+  onClose: () => void;
+}) {
+  const info = itemInfo(save, id);
+  const parents = knownParents(save, id);
+  const usage = catalogUsage(id);
+  const isBasic = typeof id === "number" && BASICS.includes(id);
+
+  return (
+    <div
+      className="modal-wrap fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ background: "rgba(0,0,0,0.58)" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-label={`Detalhes de ${info.name}`}
+        className="item-detail pop-in max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          color: "var(--text)",
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <span className="text-5xl leading-none" aria-hidden="true">
+            {info.emoji}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-extrabold leading-tight">{info.name}</h2>
+            <p className="mt-0.5 text-sm" style={{ color: "var(--dim)" }}>
+              {categoryLabel(info.cat)}
+              {isBasic && " · elemento básico"}
+              {info.generated && " · 🌟 criação orgânica única"}
+              {!info.generated && !isBasic && ` · profundidade ${info.cost}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Fechar detalhes"
+            onClick={onClose}
+            className="chip flex h-9 w-9 items-center justify-center font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <h3
+          className="mt-4 text-xs font-extrabold uppercase tracking-wider"
+          style={{ color: "var(--dim)" }}
+        >
+          Como você criou
+        </h3>
+        {isBasic ? (
+          <p className="mt-1 text-sm">
+            Um dos 4 elementos iniciais. Todo o universo nasce a partir dele.
+          </p>
+        ) : parents.length === 0 ? (
+          <p className="mt-1 text-sm" style={{ color: "var(--dim)" }}>
+            Nenhuma receita registrada neste slot ainda.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {parents.slice(0, 10).map((p, idx) => {
+              const pa = itemInfo(save, p.a);
+              const pb = itemInfo(save, p.b);
+              return (
+                <li
+                  key={idx}
+                  className="flex flex-wrap items-center gap-1.5 text-sm font-semibold"
+                >
+                  <span className="chip px-2.5 py-1">
+                    {pa.emoji} {pa.name}
+                  </span>
+                  <span aria-hidden="true">+</span>
+                  <span className="chip px-2.5 py-1">
+                    {pb.emoji} {pb.name}
+                  </span>
+                  <span aria-hidden="true">=</span>
+                  <span className="chip chip-new px-2.5 py-1">
+                    {info.emoji} {info.name}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {usage > 0 && (
+          <p className="mt-3 text-sm" style={{ color: "var(--dim)" }}>
+            💡 Este item participa de{" "}
+            <strong style={{ color: "var(--text)" }}>
+              {usage.toLocaleString("pt-BR")}
+            </strong>{" "}
+            combinações do catálogo.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onAddToBoard}
+            className="flex-1 rounded-full py-2.5 font-extrabold"
+            style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+          >
+            Colocar na área
+          </button>
+          {!isBasic && (
+            <button
+              type="button"
+              onClick={onToggleHide}
+              className="chip px-4 py-2.5 text-sm font-bold"
+            >
+              {isHidden ? "Restaurar na coleção" : "Ocultar"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Modal: Dica Inteligente ----------
+
+export function HintModal({
+  hint,
+  preferBrasil,
+  onToggleBrasil,
+  onPlacePair,
+  onClose,
+}: {
+  hint: SmartHint | null;
+  preferBrasil: boolean;
+  onToggleBrasil: () => void;
+  onPlacePair: (a: number, b: number) => void;
+  onClose: () => void;
+}) {
+  const [revealFull, setRevealFull] = useState(false);
+
+  const itemA = hint ? catalogItem(hint.a) : null;
+  const itemB = hint ? catalogItem(hint.b) : null;
+
+  return (
+    <div
+      className="modal-wrap fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ background: "rgba(0,0,0,0.58)" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-label="Dica inteligente"
+        className="item-detail pop-in w-full max-w-md rounded-t-3xl p-5 sm:rounded-3xl"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          color: "var(--text)",
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-2xl" aria-hidden="true">
+            💡
+          </span>
+          <h2 className="flex-1 text-lg font-extrabold">Dica Inteligente</h2>
+          <button
+            type="button"
+            aria-label="Fechar dica"
+            onClick={onClose}
+            className="chip flex h-9 w-9 items-center justify-center font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl px-3 py-2" style={{ background: "var(--surface2)" }}>
+          <span className="text-xs font-semibold">Priorizar Ramo Brasil 🇧🇷</span>
+          <button
+            type="button"
+            onClick={() => {
+              setRevealFull(false);
+              onToggleBrasil();
+            }}
+            className="rounded-full px-3 py-1 text-xs font-extrabold"
+            style={{
+              background: preferBrasil ? "var(--accent)" : "var(--surface)",
+              color: preferBrasil ? "var(--on-accent)" : "var(--dim)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            {preferBrasil ? "Ligado" : "Desligado"}
+          </button>
+        </div>
+
+        {!hint || !itemA || !itemB ? (
+          <p className="mt-4 text-sm" style={{ color: "var(--dim)" }}>
+            Incrível! Você já descobriu todas as combinações disponíveis com sua coleção atual!
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {hint.brasilMode === "two-step" && hint.brasilTarget !== undefined && (
+              <div
+                className="rounded-xl px-3 py-2 text-xs font-bold"
+                style={{
+                  background: "color-mix(in srgb, var(--gold) 15%, var(--surface2))",
+                  border: "1px solid var(--gold)",
+                  color: "var(--gold)",
+                }}
+              >
+                🇧🇷 Rumo ao Ramo Brasil (1 passo antes): esta fusão libera o ingrediente para criar{" "}
+                <strong style={{ color: "var(--text)" }}>
+                  {catalogItem(hint.brasilTarget).emoji} ???
+                </strong>{" "}
+                em seguida!
+              </div>
+            )}
+            {hint.brasilMode === "fallback" && (
+              <div
+                className="rounded-xl px-3 py-2 text-xs font-semibold"
+                style={{
+                  background: "var(--surface2)",
+                  border: "1px solid var(--border)",
+                  color: "var(--dim)",
+                }}
+              >
+                Sem receita Brasil em 1–2 passos com seus itens atuais — sugestão geral:
+              </div>
+            )}
+            <p className="text-sm" style={{ color: "var(--dim)" }}>
+              Existe uma receita inédita pronta para você fazer na categoria{" "}
+              <strong style={{ color: "var(--gold)" }}>
+                {categoryLabel(hint.resultCat)}
+              </strong>
+              :
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
+              <span className="chip px-3 py-1.5 text-sm font-bold">
+                {itemA.emoji} {itemA.name}
+              </span>
+              <span className="font-extrabold">+</span>
+              {revealFull ? (
+                <span className="chip px-3 py-1.5 text-sm font-bold">
+                  {itemB.emoji} {itemB.name}
+                </span>
+              ) : (
+                <span
+                  className="chip px-3 py-1.5 text-sm font-bold"
+                  style={{ borderStyle: "dashed", color: "var(--dim)" }}
+                >
+                  ❓ Outro item seu
+                </span>
+              )}
+              <span className="font-extrabold">=</span>
+              <span className="chip chip-new px-3 py-1.5 text-sm font-bold">
+                ✨ ???
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {!revealFull ? (
+                <button
+                  type="button"
+                  onClick={() => setRevealFull(true)}
+                  className="chip flex-1 py-2.5 text-sm font-extrabold"
+                >
+                  Revelar 2º item
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPlacePair(hint.a, hint.b);
+                    onClose();
+                  }}
+                  className="flex-1 rounded-full py-2.5 text-sm font-extrabold"
+                  style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+                >
+                  Colocar os dois na área
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Modal: Conquistas ----------
+
+export function AchievementsModal({
+  save,
+  onClose,
+}: {
+  save: SaveData;
+  onClose: () => void;
+}) {
+  const list = computeAchievements(save);
+  const unlocked = list.filter((a) => a.unlocked).length;
+
+  return (
+    <div
+      className="modal-wrap fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ background: "rgba(0,0,0,0.58)" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-label="Conquistas"
+        className="settings-dialog pop-in max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          color: "var(--text)",
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-2xl" aria-hidden="true">
+            🏆
+          </span>
+          <h2 className="flex-1 text-lg font-extrabold">
+            Conquistas ({unlocked}/{list.length})
+          </h2>
+          <button
+            type="button"
+            aria-label="Fechar conquistas"
+            onClick={onClose}
+            className="chip flex h-9 w-9 items-center justify-center font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-2.5">
+          {list.map((ach) => {
+            const pct = Math.round((ach.progress / ach.target) * 100);
+            return (
+              <div
+                key={ach.id}
+                className="flex items-center gap-3 rounded-2xl p-3"
+                style={{
+                  background: "var(--surface2)",
+                  border: ach.unlocked
+                    ? "1.5px solid var(--gold)"
+                    : "1px solid var(--border)",
+                  opacity: ach.unlocked ? 1 : 0.78,
+                }}
+              >
+                <span className="text-3xl leading-none" aria-hidden="true">
+                  {ach.emoji}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-sm">{ach.title}</span>
+                    {ach.unlocked && (
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
+                        style={{ background: "var(--gold)", color: "#1c1200" }}
+                      >
+                        Desbloqueada
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--dim)" }}>
+                    {ach.desc}
+                  </p>
+                  <div
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ background: "var(--surface)" }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${pct}%`,
+                        background: ach.unlocked ? "var(--gold)" : "var(--accent)",
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className="text-xs font-bold" style={{ color: "var(--dim)" }}>
+                  {ach.progress}/{ach.target}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Modal: Configurações e Saves ----------
+
+export function SettingsModal({
+  theme,
+  onTheme,
+  muted,
+  onToggleMute,
+  discoveryMode,
+  onDiscoveryMode,
+  slots,
+  slotUpdated,
+  activeSlot,
+  onSwitch,
+  onUpdateSlot,
+  onReset,
+  onClose,
+  showToast,
+}: {
+  theme: string;
+  onTheme: (t: string) => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  discoveryMode: DiscoveryMode;
+  onDiscoveryMode: (m: DiscoveryMode) => void;
+  slots: (SaveData | null)[];
+  slotUpdated: (string | null)[];
+  activeSlot: number;
+  onSwitch: (slot: number) => void;
+  onUpdateSlot: (slot: number, data: SaveData) => void;
+  onReset: (slot: number) => void;
+  onClose: () => void;
+  showToast: (msg: string) => void;
+}) {
+  const [confirmReset, setConfirmReset] = useState<number | null>(null);
+  const [dupFrom, setDupFrom] = useState<number | null>(null);
+  const [pendingImport, setPendingImport] = useState<{ slot: number; data: SaveData } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const importSlotRef = useRef(1);
+
+  const exportSlot = (slot: number) => {
+    const data = slots[slot - 1] ?? freshSave();
+    const json = JSON.stringify(
+      {
+        jogo: "∞ Infinity Creator ∞",
+        versao: 2,
+        slot,
+        exportadoEm: new Date().toISOString(),
+        data,
+      },
+      null,
+      2,
+    );
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `infinity-creator-slot${slot}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Save do slot ${slot} exportado!`);
+  };
+
+  const handleImportFile = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text());
+      const payload =
+        typeof parsed === "object" && parsed !== null && "data" in parsed
+          ? parsed.data
+          : parsed;
+      if (!isValidSave(payload)) {
+        showToast("Arquivo inválido — não parece um save do Infinity Creator.");
+        return;
+      }
+      setPendingImport({ slot: importSlotRef.current, data: migrateSave(payload) });
+    } catch {
+      showToast("Não consegui ler esse arquivo JSON.");
+    }
+  };
+
+  return (
+    <div
+      className="modal-wrap fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ background: "rgba(0,0,0,0.58)" }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-label="Configurações e saves"
+        className="settings-dialog pop-in max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          color: "var(--text)",
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <h2 className="flex-1 text-lg font-extrabold">Configurações</h2>
+          <button
+            type="button"
+            aria-label="Fechar configurações"
+            onClick={onClose}
+            className="chip flex h-9 w-9 items-center justify-center font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Preferências v2 */}
+        <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+          Experiência v2
+        </h3>
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
+            <div>
+              <div className="text-sm font-bold">Efeitos sonoros (Web Audio)</div>
+              <div className="text-xs" style={{ color: "var(--dim)" }}>
+                Pop progressivo, descoberta, exclusão e sem reação
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className="rounded-full px-3.5 py-1.5 text-xs font-extrabold"
+              style={{
+                background: !muted ? "var(--accent)" : "var(--surface)",
+                color: !muted ? "var(--on-accent)" : "var(--dim)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              {muted ? "🔇 Mudo" : "🔊 Ligado"}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
+            <div>
+              <div className="text-sm font-bold">Alerta de nova descoberta</div>
+              <div className="text-xs" style={{ color: "var(--dim)" }}>
+                Rápido mantém o ritmo sem travar a tela
+              </div>
+            </div>
+            <div className="flex gap-1">
+              {(["quick", "fullscreen"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onDiscoveryMode(mode)}
+                  className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                  style={{
+                    background: discoveryMode === mode ? "var(--accent)" : "var(--surface)",
+                    color: discoveryMode === mode ? "var(--on-accent)" : "var(--dim)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  {mode === "quick" ? "Rápido" : "Tela cheia"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Temas */}
+        <h3 className="mt-5 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+          Tema visual
+        </h3>
+        <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tema visual">
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={theme === t.id}
+              onClick={() => onTheme(t.id)}
+              className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold"
+              style={{
+                background: "var(--surface2)",
+                border: theme === t.id ? "2px solid var(--gold)" : "1px solid var(--border)",
+                color: "var(--text)",
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="h-7 w-7 shrink-0 rounded-full"
+                style={{ background: t.swatch, border: "1px solid var(--border)" }}
+              />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Saves */}
+        <h3 className="mt-5 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+          Slots de Save (compatíveis com v1)
+        </h3>
+        <p className="mt-1 text-xs" style={{ color: "var(--dim)" }}>
+          Salvamento automático neste navegador. Exporte o JSON para levar seu progresso para outro aparelho.
+        </p>
+        <div className="mt-2 space-y-2">
+          {[1, 2, 3].map((slot) => {
+            const s = slots[slot - 1];
+            const count = s?.discovered.length ?? 4;
+            const upd = slotUpdated[slot - 1];
+            return (
+              <div
+                key={slot}
+                className="rounded-2xl p-3"
+                style={{
+                  background: "var(--surface2)",
+                  border: slot === activeSlot ? "2px solid var(--accent)" : "1px solid var(--border)",
+                }}
+              >
+                <div className="flex items-baseline gap-2">
+                  <span className="font-extrabold">Slot {slot}</span>
+                  {slot === activeSlot && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                      style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+                    >
+                      jogando
+                    </span>
+                  )}
+                  <span className="flex-1 text-right text-xs" style={{ color: "var(--dim)" }}>
+                    {count.toLocaleString("pt-BR")} itens
+                    {upd &&
+                      ` · ${new Date(upd).toLocaleString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {slot !== activeSlot && (
+                    <button
+                      type="button"
+                      onClick={() => onSwitch(slot)}
+                      className="rounded-full px-3 py-1.5 text-sm font-extrabold"
+                      style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+                    >
+                      Jogar
+                    </button>
+                  )}
+                  <button type="button" onClick={() => exportSlot(slot)} className="chip px-3 py-1.5 text-xs font-bold">
+                    Exportar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      importSlotRef.current = slot;
+                      fileRef.current?.click();
+                    }}
+                    className="chip px-3 py-1.5 text-xs font-bold"
+                  >
+                    Importar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDupFrom(dupFrom === slot ? null : slot)}
+                    className="chip px-3 py-1.5 text-xs font-bold"
+                  >
+                    Duplicar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(confirmReset === slot ? null : slot)}
+                    className="chip px-3 py-1.5 text-xs font-bold"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    Resetar
+                  </button>
+                </div>
+
+                {dupFrom === slot && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="font-semibold">Copiar por cima de:</span>
+                    {[1, 2, 3]
+                      .filter((x) => x !== slot)
+                      .map((target) => (
+                        <button
+                          key={target}
+                          type="button"
+                          className="chip px-3 py-1 font-bold"
+                          onClick={() => {
+                            onUpdateSlot(target, JSON.parse(JSON.stringify(s ?? freshSave())));
+                            setDupFrom(null);
+                            showToast(`Slot ${slot} duplicado para o slot ${target}!`);
+                          }}
+                        >
+                          Slot {target}
+                        </button>
+                      ))}
+                    <button type="button" onClick={() => setDupFrom(null)} style={{ color: "var(--dim)" }} className="px-2 font-bold">
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+
+                {confirmReset === slot && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="alert">
+                    <span className="font-semibold">Apagar tudo do slot {slot}?</span>
+                    <button
+                      type="button"
+                      className="rounded-full px-3 py-1 font-extrabold"
+                      style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+                      onClick={() => {
+                        onReset(slot);
+                        setConfirmReset(null);
+                      }}
+                    >
+                      Sim, resetar
+                    </button>
+                    <button type="button" onClick={() => setConfirmReset(null)} style={{ color: "var(--dim)" }} className="px-2 font-bold">
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+
+                {pendingImport?.slot === slot && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="alert">
+                    <span className="font-semibold">
+                      Importar ({pendingImport.data.discovered.length.toLocaleString("pt-BR")} itens) por cima do slot {slot}?
+                    </span>
+                    <button
+                      type="button"
+                      className="rounded-full px-3 py-1 font-extrabold"
+                      style={{ background: "var(--accent)", color: "var(--on-accent)" }}
+                      onClick={() => {
+                        onUpdateSlot(slot, pendingImport.data);
+                        setPendingImport(null);
+                        showToast(`Save importado no slot ${slot}!`);
+                      }}
+                    >
+                      Sim, importar
+                    </button>
+                    <button type="button" onClick={() => setPendingImport(null)} style={{ color: "var(--dim)" }} className="px-2 font-bold">
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void handleImportFile(f);
+            e.target.value = "";
+          }}
+        />
+
+        {/* Controles */}
+        <h3 className="mt-5 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+          Controles & Atalhos (PC e Celular)
+        </h3>
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed" style={{ color: "var(--dim)" }}>
+          <li><strong style={{ color: "var(--text)" }}>Arrastar da Coleção:</strong> puxe direto pra área (ou solte em cima de outro item pra fundir em 1 movimento) — toque rápido joga no centro.</li>
+          <li><strong style={{ color: "var(--text)" }}>Apagar rápido:</strong> botão direito no chip (PC), tecla Delete, ou arraste o chip de volta para a barra da Coleção.</li>
+          <li><strong style={{ color: "var(--text)" }}>Duplicar:</strong> duplo clique/toque no chip ou <kbd>Shift</kbd> + arrastar.</li>
+          <li><strong style={{ color: "var(--text)" }}>Zoom & Câmera:</strong> roda do mouse ou pinça com 2 dedos para zoom; botão do meio, setas ou arrastar o fundo (mobile) para mover; duplo clique no fundo reseta o zoom.</li>
+          <li><strong style={{ color: "var(--text)" }}>Seleção múltipla & Undo:</strong> arraste no vazio no PC para selecionar vários chips (<kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd>, <kbd>Delete</kbd>) e <kbd>Ctrl+Z</kbd> para desfazer.</li>
+          <li><strong style={{ color: "var(--text)" }}>Busca instantânea:</strong> comece a digitar qualquer letra ou <kbd>Ctrl+F</kbd>; <kbd>Esc</kbd> limpa/fecha.</li>
+          <li><strong style={{ color: "var(--text)" }}>Fusões Orgânicas:</strong> fora do catálogo, o motor cruza os temas reais dos itens (sem empilhar nomes sem sentido).</li>
+        </ul>
+
+        {/* Sobre */}
+        <h3 className="mt-5 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+          Sobre
+        </h3>
+        <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--dim)" }}>
+          Catálogo curado em português com {CATALOG_SIZE.toLocaleString("pt-BR")} itens e{" "}
+          {RECIPE_COUNT.toLocaleString("pt-BR")} receitas, adaptado do dataset comunitário{" "}
+          <a
+            href="https://github.com/expitau/InfiniteCraftWiki"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold underline"
+            style={{ color: "var(--accent2)" }}
+          >
+            InfiniteCraftWiki
+          </a>{" "}
+          (MIT), inspirado no Infinite Craft de Neal Agarwal. Ramo Brasil, motor de fusões orgânicas e recursos v2 são criação própria deste projeto.
+        </p>
+        <p className="mt-2 text-xs font-extrabold italic" style={{ color: "var(--gold)" }}>
+          *Created by Mlos*
+        </p>
+      </div>
+    </div>
+  );
+}

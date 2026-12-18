@@ -1,0 +1,315 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+}
+
+:root {
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+/* ---- Temas ---- */
+[data-theme="vermelho"] {
+  color-scheme: dark;
+  --bg: #0d0507;
+  --surface: #1c0b0f;
+  --surface2: #2a1016;
+  --text: #ffe9e4;
+  --dim: #c08d85;
+  --border: #57222b;
+  --accent: #ff3b30;
+  --accent2: #ff8a3d;
+  --gold: #ffd166;
+  --on-accent: #fff5f2;
+  --chip-bg: rgba(42, 16, 22, 0.92);
+  --chip-border: rgba(255, 84, 64, 0.65);
+  --chip-glow: rgba(255, 59, 48, 0.35);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(255, 59, 48, 0.34), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(225, 6, 0, 0.26), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(255, 138, 61, 0.20), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(150, 20, 60, 0.22), transparent 65%);
+}
+[data-theme="roxo"] {
+  color-scheme: dark;
+  --bg: #070512;
+  --surface: #130e2b;
+  --surface2: #1d1640;
+  --text: #ece7ff;
+  --dim: #9d92c9;
+  --border: #372b6e;
+  --accent: #8b5cf6;
+  --accent2: #38bdf8;
+  --gold: #ffd166;
+  --on-accent: #f5f2ff;
+  --chip-bg: rgba(29, 22, 64, 0.92);
+  --chip-border: rgba(150, 110, 255, 0.65);
+  --chip-glow: rgba(139, 92, 246, 0.38);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(139, 92, 246, 0.36), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(56, 189, 248, 0.24), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(217, 70, 239, 0.18), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(37, 99, 235, 0.22), transparent 65%);
+}
+[data-theme="alquimia"] {
+  color-scheme: dark;
+  --bg: #071009;
+  --surface: #0f1f12;
+  --surface2: #17301b;
+  --text: #eaf5df;
+  --dim: #93b184;
+  --border: #2c522e;
+  --accent: #4ade80;
+  --accent2: #d4af37;
+  --gold: #ffd166;
+  --on-accent: #08130a;
+  --chip-bg: rgba(23, 48, 27, 0.92);
+  --chip-border: rgba(212, 175, 55, 0.6);
+  --chip-glow: rgba(74, 222, 128, 0.3);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(74, 222, 128, 0.24), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(212, 175, 55, 0.20), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(21, 128, 61, 0.26), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(163, 230, 53, 0.13), transparent 65%);
+}
+[data-theme="claro"] {
+  color-scheme: light;
+  --bg: #f6f6f8;
+  --surface: #ffffff;
+  --surface2: #eef0f4;
+  --text: #1c1c22;
+  --dim: #6b7280;
+  --border: #dde1e8;
+  --accent: #e10600;
+  --accent2: #ff8a3d;
+  --gold: #b8860b;
+  --on-accent: #ffffff;
+  --chip-bg: rgba(255, 255, 255, 0.96);
+  --chip-border: #d4d8e0;
+  --chip-glow: rgba(0, 0, 0, 0.10);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(255, 59, 48, 0.07), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(56, 130, 246, 0.06), transparent 62%);
+}
+
+html, body { height: 100%; }
+body { font-family: "Sora", system-ui, sans-serif; }
+
+.game-bg {
+  background-color: var(--bg);
+  background-image: var(--nebula);
+  color: var(--text);
+}
+.stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255,255,255,0.8), transparent 60%),
+    radial-gradient(1px 1px at 32% 68%, rgba(255,255,255,0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 14%, rgba(255,255,255,0.7), transparent 60%),
+    radial-gradient(1px 1px at 74% 44%, rgba(255,255,255,0.55), transparent 60%),
+    radial-gradient(2px 2px at 88% 78%, rgba(255,255,255,0.65), transparent 60%),
+    radial-gradient(1px 1px at 44% 88%, rgba(255,255,255,0.5), transparent 60%),
+    radial-gradient(1px 1px at 6% 82%, rgba(255,255,255,0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 95% 8%, rgba(255,255,255,0.7), transparent 60%);
+}
+[data-theme="claro"] .stars { background-image: none; }
+
+.chip {
+  background: var(--chip-bg);
+  border: 1.5px solid var(--chip-border);
+  box-shadow: 0 4px 18px var(--chip-glow), inset 0 1px 0 rgba(255,255,255,0.08);
+  color: var(--text);
+  border-radius: 999px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.chip-selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 6px 22px var(--chip-glow);
+}
+.chip-new {
+  border-color: var(--gold);
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.4); opacity: 0; }
+  55% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in { animation: pop-in 0.38s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes discovery-in {
+  0% { transform: scale(0.3) rotate(-6deg); opacity: 0; }
+  50% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.discovery-in { animation: discovery-in 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes spark-fly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+.spark { animation: spark-fly 0.9s ease-out both; }
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.floaty { animation: floaty 3.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in, .discovery-in, .spark, .floaty { animation: none; }
+}
+
+.drawer-scroll { scrollbar-width: thin; }
+.no-touch-action { touch-action: none; }
+
+/* ---- Paisagem (celular deitado, tablet, janela larga ou giro manual) ----
+   A classe .is-landscape é ligada pelo JS quando a janela está deitada OU
+   quando o giro manual de 90° está ativo (contêiner segurando o retrato).
+   A coleção sai de baixo e vira painel lateral, a área de combinação fica
+   com a largura restante e a altura inteira abaixo da barra. Estados da
+   gaveta viram larguras: fechada = faixa estreita, metade = painel,
+   expandida = painel largo. Girar não remonta nada — é só CSS, então
+   progresso, área, seleção, busca, filtros e tema continuam como estavam. */
+.game-shell.is-landscape {
+  display: grid;
+  grid-template-areas:
+    "header header"
+    "board collection";
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 42vw, 23.75rem);
+  padding-left: var(--twsa-safe-area-inset-left);
+  padding-right: var(--twsa-safe-area-inset-right);
+  padding-bottom: var(--twsa-safe-area-inset-bottom);
+  transition: grid-template-columns 0.3s ease, transform 0.35s ease;
+}
+.game-shell.is-landscape[data-drawer="closed"] {
+  grid-template-columns: minmax(0, 1fr) 3.6rem;
+}
+.game-shell.is-landscape[data-drawer="full"] {
+  grid-template-columns: minmax(0, 1fr) clamp(20rem, 62vw, 36rem);
+}
+.game-shell.is-landscape .game-header {
+  grid-area: header;
+  padding-top: calc(var(--twsa-safe-area-inset-top) + 0.35rem);
+  padding-bottom: 0.35rem;
+}
+.game-shell.is-landscape .game-board {
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+.game-shell.is-landscape .collection-panel {
+  grid-area: collection;
+  height: auto !important; /* a altura inline é do retrato */
+  min-width: 0;
+  min-height: 0;
+  border-top: none !important;
+  border-left: 1px solid var(--border);
+}
+.game-shell.is-landscape .collection-head { gap: 0.375rem; flex-wrap: wrap; }
+.game-shell.is-landscape .collection-head select { max-width: 9rem; }
+.game-shell.is-landscape[data-drawer="closed"] .collection-head {
+  justify-content: center;
+  padding-inline: 0.35rem;
+}
+.game-shell.is-landscape[data-drawer="closed"] .collection-title-btn { display: none; }
+.game-shell.is-landscape .sort-label { display: none; }
+.game-shell.is-landscape .drawer-chevron {
+  display: inline-block;
+  transform: rotate(-90deg);
+}
+/* Chip dimensionado pela largura real da área: estreito no celular
+   deitado (não vaza pra baixo do painel), largo em janela grande. */
+.game-shell.is-landscape .board-chip { max-width: min(22rem, 34cqw); }
+.game-shell.is-landscape .board-chip-name { max-width: min(18rem, calc(34cqw - 4rem)); }
+.game-shell.is-landscape .selected-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: 1.25rem;
+}
+.game-shell.is-landscape .game-toast { top: 4.25rem; }
+.game-shell.is-landscape .discovery-chip {
+  max-width: 92vw;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.35rem;
+  padding: 0.9rem 1.25rem;
+}
+.game-shell.is-landscape .modal-wrap {
+  align-items: center;
+  padding: 0.75rem;
+  padding-left: calc(var(--twsa-safe-area-inset-left) + 0.75rem);
+  padding-right: calc(var(--twsa-safe-area-inset-right) + 0.75rem);
+}
+.game-shell.is-landscape .item-detail, .game-shell.is-landscape .settings-dialog {
+  max-height: 94dvh;
+  border-radius: 1.5rem;
+}
+
+/* ---- Giro manual de 90° (contêiner segurando o retrato) ----
+   O shell troca largura/altura e gira no centro da tela: com o celular
+   deitado, o jogo aparece em paisagem mesmo se o app não virar a janela.
+   O transform vira o bloco contêiner dos elementos fixed (toast,
+   descoberta, modais), então eles acompanham o giro. Toque, arrastar e
+   rolagem são mapeados pelo navegador; só o cálculo de posição na área
+   precisa desfazer o giro (boardPoint no App.tsx). */
+.rotate-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+.game-shell {
+  transition: transform 0.35s ease;
+}
+.game-shell.is-rotated {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(var(--rotate-deg, 90deg));
+}
+/* No giro, dvh é o lado comprido físico: limites de altura/largura dos
+   modais e da descoberta usam o eixo trocado pra não vazar do shell. */
+.game-shell.is-rotated .item-detail,
+.game-shell.is-rotated .settings-dialog {
+  max-height: calc(100dvw - 1.5rem);
+}
+.game-shell.is-rotated .discovery-chip { max-width: 92dvh; }
+.game-shell.is-rotated .game-header { padding-top: 0.35rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .game-shell { transition: none; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}

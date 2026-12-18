@@ -1,0 +1,326 @@
+@import "tailwindcss";
+
+:root {
+  --radius: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --sidebar-width: 340px;
+}
+
+/* ---- Temas ---- */
+[data-theme="vermelho"] {
+  color-scheme: dark;
+  --bg: #0d0507;
+  --surface: #1c0b0f;
+  --surface2: #2a1016;
+  --text: #ffe9e4;
+  --dim: #c08d85;
+  --border: #57222b;
+  --accent: #ff3b30;
+  --accent2: #ff8a3d;
+  --gold: #ffd166;
+  --on-accent: #fff5f2;
+  --chip-bg: rgba(42, 16, 22, 0.94);
+  --chip-border: rgba(255, 84, 64, 0.65);
+  --chip-glow: rgba(255, 59, 48, 0.35);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(255, 59, 48, 0.34), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(225, 6, 0, 0.26), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(255, 138, 61, 0.20), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(150, 20, 60, 0.22), transparent 65%);
+}
+
+[data-theme="roxo"] {
+  color-scheme: dark;
+  --bg: #070512;
+  --surface: #130e2b;
+  --surface2: #1d1640;
+  --text: #ece7ff;
+  --dim: #9d92c9;
+  --border: #372b6e;
+  --accent: #8b5cf6;
+  --accent2: #38bdf8;
+  --gold: #ffd166;
+  --on-accent: #f5f2ff;
+  --chip-bg: rgba(29, 22, 64, 0.94);
+  --chip-border: rgba(150, 110, 255, 0.65);
+  --chip-glow: rgba(139, 92, 246, 0.38);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(139, 92, 246, 0.36), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(56, 189, 248, 0.24), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(217, 70, 239, 0.18), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(37, 99, 235, 0.22), transparent 65%);
+}
+
+[data-theme="alquimia"] {
+  color-scheme: dark;
+  --bg: #071009;
+  --surface: #0f1f12;
+  --surface2: #17301b;
+  --text: #eaf5df;
+  --dim: #93b184;
+  --border: #2c522e;
+  --accent: #4ade80;
+  --accent2: #d4af37;
+  --gold: #ffd166;
+  --on-accent: #08130a;
+  --chip-bg: rgba(23, 48, 27, 0.94);
+  --chip-border: rgba(212, 175, 55, 0.6);
+  --chip-glow: rgba(74, 222, 128, 0.3);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(74, 222, 128, 0.24), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(212, 175, 55, 0.20), transparent 62%),
+    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(21, 128, 61, 0.26), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 75% 70%, rgba(163, 230, 53, 0.13), transparent 65%);
+}
+
+[data-theme="claro"] {
+  color-scheme: light;
+  --bg: #f6f6f8;
+  --surface: #ffffff;
+  --surface2: #eef0f4;
+  --text: #1c1c22;
+  --dim: #6b7280;
+  --border: #dde1e8;
+  --accent: #e10600;
+  --accent2: #ff8a3d;
+  --gold: #b8860b;
+  --on-accent: #ffffff;
+  --chip-bg: rgba(255, 255, 255, 0.97);
+  --chip-border: #d4d8e0;
+  --chip-glow: rgba(0, 0, 0, 0.10);
+  --nebula:
+    radial-gradient(ellipse 90% 55% at 15% -10%, rgba(255, 59, 48, 0.07), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(56, 130, 246, 0.06), transparent 62%);
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overscroll-behavior: none;
+}
+
+.game-bg {
+  background-color: var(--bg);
+  background-image: var(--nebula);
+  color: var(--text);
+}
+
+.game-shell {
+  width: 100%;
+  height: 100%;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* ---- Chips ---- */
+.chip {
+  background: var(--chip-bg);
+  border: 1.5px solid var(--chip-border);
+  box-shadow: 0 4px 16px var(--chip-glow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border-radius: 999px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.chip:hover {
+  border-color: var(--accent2);
+}
+
+.chip-selected {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2.5px var(--gold), 0 8px 24px var(--chip-glow) !important;
+}
+
+.chip-target {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 28px rgba(255, 209, 102, 0.65) !important;
+  transform: translate(-50%, -50%) scale(1.1) !important;
+}
+
+.chip-new {
+  border-color: var(--gold);
+}
+
+.chip-unique {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Aura giratória estilo Infinite Craft pinwheel em descobertas recentes */
+.chip-pinwheel::before {
+  content: "";
+  position: absolute;
+  inset: -42px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 25deg,
+    rgba(255, 209, 102, 0.32) 35deg 55deg,
+    transparent 65deg 115deg,
+    rgba(255, 138, 61, 0.28) 125deg 145deg,
+    transparent 155deg 205deg,
+    rgba(255, 209, 102, 0.32) 215deg 235deg,
+    transparent 245deg 295deg,
+    rgba(255, 138, 61, 0.28) 305deg 325deg,
+    transparent 335deg 360deg
+  );
+  pointer-events: none;
+  z-index: -1;
+  animation: pinwheel-spin 2.4s linear both;
+}
+
+@keyframes pinwheel-spin {
+  0% { transform: rotate(0deg) scale(0.2); opacity: 0; }
+  20% { transform: rotate(75deg) scale(1.1); opacity: 1; }
+  80% { transform: rotate(280deg) scale(1); opacity: 0.7; }
+  100% { transform: rotate(360deg) scale(0.3); opacity: 0; }
+}
+
+@keyframes chip-shake {
+  0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+  20% { transform: translate(-50%, -50%) translateX(-7px); }
+  45% { transform: translate(-50%, -50%) translateX(7px); }
+  70% { transform: translate(-50%, -50%) translateX(-4px); }
+  85% { transform: translate(-50%, -50%) translateX(4px); }
+}
+
+.chip-shake {
+  animation: chip-shake 0.34s ease-in-out;
+  border-color: var(--accent) !important;
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.45); opacity: 0; }
+  55% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in { animation: pop-in 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes board-pop {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+.board-pop { animation: board-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes discovery-in {
+  0% { transform: scale(0.3) rotate(-6deg); opacity: 0; }
+  50% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.discovery-in { animation: discovery-in 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes spark-fly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+.spark { animation: spark-fly 0.85s ease-out both; }
+
+/* Caixa de seleção múltipla */
+.select-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 45;
+  background: rgba(85, 164, 255, 0.14);
+  border: 1.5px solid rgba(96, 175, 255, 0.78);
+  border-radius: 6px;
+}
+
+/* Destaque de lixeira na barra da coleção quando arrasta chip sobre ela */
+.trash-zone-active {
+  box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 28px rgba(255, 59, 48, 0.45) !important;
+}
+
+.drawer-scroll { scrollbar-width: thin; }
+.no-touch-action { touch-action: none; }
+
+/* Alça de redimensionamento da sidebar no desktop */
+.resize-handle {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 35;
+}
+.resize-handle:hover,
+.resize-handle:active {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---- Layout Paisagem / Desktop controlado via classe explícita .is-landscape ---- */
+.game-shell.is-landscape {
+  display: grid;
+  grid-template-areas:
+    "header header"
+    "board collection";
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--sidebar-width);
+}
+
+.game-shell.is-landscape[data-drawer="closed"] {
+  grid-template-columns: minmax(0, 1fr) 3.5rem;
+}
+
+.game-shell.is-landscape .game-header {
+  grid-area: header;
+}
+
+.game-shell.is-landscape .game-board {
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+}
+
+.game-shell.is-landscape .collection-panel {
+  grid-area: collection;
+  position: relative;
+  height: auto !important;
+  min-width: 0;
+  min-height: 0;
+  border-top: none !important;
+  border-left: 1px solid var(--border);
+}
+
+.game-shell.is-landscape[data-drawer="closed"] .collection-title-btn,
+.game-shell.is-landscape[data-drawer="closed"] .collection-controls-body {
+  display: none;
+}
+
+.game-shell.is-landscape .drawer-chevron {
+  display: inline-block;
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in, .board-pop, .discovery-in, .spark, .chip-pinwheel::before, .chip-shake {
+    animation: none !important;
+  }
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.08rem 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
