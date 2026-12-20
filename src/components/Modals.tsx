@@ -1,4 +1,4 @@
-// Modais do ∞ Infinity Creator ∞ v2.3: Detalhes (multi-categorias + direcional),
+// Modais do ∞ Infinity Creator ∞ v2.4: Detalhes (multi-categorias + direcional),
 // Dica Inteligente (Geral / Brasil / Desafio do Dia), 50 Conquistas e Configurações.
 // Created by Mlos
 import { useRef, useState } from "react";
@@ -182,6 +182,8 @@ export function HintModal({
   hint,
   hintMode,
   dailyItem,
+  revealFull,
+  onRevealFull,
   onChangeMode,
   onPlacePair,
   onClose,
@@ -189,12 +191,12 @@ export function HintModal({
   hint: SmartHint | null;
   hintMode: HintMode;
   dailyItem: ItemInfo;
+  revealFull: boolean;
+  onRevealFull: () => void;
   onChangeMode: (m: HintMode) => void;
   onPlacePair: (a: number, b: number, directed: boolean) => void;
   onClose: () => void;
 }) {
-  const [revealFull, setRevealFull] = useState(false);
-
   const itemA = hint ? catalogItem(hint.a) : null;
   const itemB = hint ? catalogItem(hint.b) : null;
 
@@ -249,10 +251,7 @@ export function HintModal({
               type="button"
               role="tab"
               aria-selected={hintMode === m.id}
-              onClick={() => {
-                setRevealFull(false);
-                onChangeMode(m.id);
-              }}
+              onClick={() => onChangeMode(m.id)}
               className="rounded-xl px-2 py-1.5 text-xs font-extrabold transition-colors"
               style={{
                 background: hintMode === m.id ? "var(--accent)" : "transparent",
@@ -357,7 +356,7 @@ export function HintModal({
               {!revealFull ? (
                 <button
                   type="button"
-                  onClick={() => setRevealFull(true)}
+                  onClick={onRevealFull}
                   className="chip flex-1 py-2.5 text-sm font-extrabold"
                 >
                   Revelar 2º item
@@ -393,12 +392,70 @@ export function AchievementsModal({
   onClose: () => void;
 }) {
   const [groupFilter, setGroupFilter] = useState<AchievementGroup | "todas">("todas");
+  const [statusFilter, setStatusFilter] = useState<"todas" | "pendentes" | "feitas">("todas");
   const allList = computeAchievements(save);
   const unlocked = allList.filter((a) => a.unlocked).length;
-  const list =
+  const groupList =
     groupFilter === "todas"
       ? allList
       : allList.filter((a) => a.group === groupFilter);
+
+  const pendingList = groupList
+    .filter((a) => !a.unlocked)
+    .sort((a, b) => b.progress / b.target - a.progress / a.target);
+  const doneList = groupList.filter((a) => a.unlocked);
+
+  const renderAchCard = (ach: (typeof allList)[number]) => {
+    const pct = Math.round((ach.progress / ach.target) * 100);
+    return (
+      <div
+        key={ach.id}
+        className="flex items-center gap-3 rounded-2xl p-3"
+        style={{
+          background: "var(--surface2)",
+          border: ach.unlocked
+            ? "1.5px solid var(--gold)"
+            : "1px solid var(--border)",
+          opacity: ach.unlocked ? 1 : 0.85,
+        }}
+      >
+        <span className="text-3xl leading-none" aria-hidden="true">
+          {ach.emoji}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="font-extrabold text-sm">{ach.title}</span>
+            {ach.unlocked && (
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
+                style={{ background: "var(--gold)", color: "#1c1200" }}
+              >
+                Desbloqueada
+              </span>
+            )}
+          </div>
+          <p className="text-xs mt-0.5" style={{ color: "var(--dim)" }}>
+            {ach.desc}
+          </p>
+          <div
+            className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
+            style={{ background: "var(--surface)" }}
+          >
+            <div
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${pct}%`,
+                background: ach.unlocked ? "var(--gold)" : "var(--accent)",
+              }}
+            />
+          </div>
+        </div>
+        <span className="text-xs font-bold" style={{ color: "var(--dim)" }}>
+          {ach.progress}/{ach.target}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -470,58 +527,68 @@ export function AchievementsModal({
           })}
         </div>
 
-        <div className="mt-4 space-y-2.5">
-          {list.map((ach) => {
-            const pct = Math.round((ach.progress / ach.target) * 100);
+        {/* Filtro rápido de status: separa Em andamento vs Desbloqueadas */}
+        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por status">
+          {(
+            [
+              { id: "todas", label: `Todas (${groupList.length})` },
+              { id: "pendentes", label: `Em andamento (${pendingList.length})` },
+              { id: "feitas", label: `Desbloqueadas (${doneList.length})` },
+            ] as const
+          ).map((st) => {
+            const act = statusFilter === st.id;
             return (
-              <div
-                key={ach.id}
-                className="flex items-center gap-3 rounded-2xl p-3"
+              <button
+                key={st.id}
+                type="button"
+                aria-pressed={act}
+                onClick={() => setStatusFilter(st.id)}
+                className="rounded-full px-2.5 py-1 text-[11px] font-extrabold"
                 style={{
-                  background: "var(--surface2)",
-                  border: ach.unlocked
-                    ? "1.5px solid var(--gold)"
-                    : "1px solid var(--border)",
-                  opacity: ach.unlocked ? 1 : 0.78,
+                  background: act ? "var(--surface2)" : "transparent",
+                  color: act ? "var(--gold)" : "var(--dim)",
+                  border: act ? "1.5px solid var(--gold)" : "1px solid var(--border)",
                 }}
               >
-                <span className="text-3xl leading-none" aria-hidden="true">
-                  {ach.emoji}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-sm">{ach.title}</span>
-                    {ach.unlocked && (
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
-                        style={{ background: "var(--gold)", color: "#1c1200" }}
-                      >
-                        Desbloqueada
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--dim)" }}>
-                    {ach.desc}
-                  </p>
-                  <div
-                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
-                    style={{ background: "var(--surface)" }}
-                  >
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${pct}%`,
-                        background: ach.unlocked ? "var(--gold)" : "var(--accent)",
-                      }}
-                    />
-                  </div>
-                </div>
-                <span className="text-xs font-bold" style={{ color: "var(--dim)" }}>
-                  {ach.progress}/{ach.target}
-                </span>
-              </div>
+                {act ? `✓ ${st.label}` : st.label}
+              </button>
             );
           })}
+        </div>
+
+        <div className="mt-4 space-y-2.5">
+          {(statusFilter === "todas" || statusFilter === "pendentes") && (
+            <>
+              {statusFilter === "todas" && pendingList.length > 0 && (
+                <div className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+                  Em andamento ({pendingList.length})
+                </div>
+              )}
+              {pendingList.map(renderAchCard)}
+            </>
+          )}
+
+          {(statusFilter === "todas" || statusFilter === "feitas") && doneList.length > 0 && (
+            <>
+              {statusFilter === "todas" && (
+                <div className="pt-2 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--gold)" }}>
+                  🏆 Desbloqueadas ({doneList.length})
+                </div>
+              )}
+              {doneList.map(renderAchCard)}
+            </>
+          )}
+
+          {statusFilter === "pendentes" && pendingList.length === 0 && (
+            <p className="py-6 text-center text-sm" style={{ color: "var(--dim)" }}>
+              🎉 Todas as conquistas deste grupo foram desbloqueadas!
+            </p>
+          )}
+          {statusFilter === "feitas" && doneList.length === 0 && (
+            <p className="py-6 text-center text-sm" style={{ color: "var(--dim)" }}>
+              Nenhuma conquista desbloqueada neste grupo ainda.
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -572,7 +639,7 @@ export function SettingsModal({
     const json = JSON.stringify(
       {
         jogo: "∞ Infinity Creator ∞",
-        versao: "2.3",
+        versao: "2.4",
         slot,
         exportadoEm: new Date().toISOString(),
         data,
@@ -638,7 +705,7 @@ export function SettingsModal({
 
         {/* Preferências v2 */}
         <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
-          Experiência v2.3
+          Experiência v2.4
         </h3>
         <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
@@ -650,15 +717,19 @@ export function SettingsModal({
             </div>
             <button
               type="button"
+              aria-pressed={!muted}
               onClick={onToggleMute}
               className="rounded-full px-3.5 py-1.5 text-xs font-extrabold"
               style={{
                 background: !muted ? "var(--accent)" : "var(--surface)",
                 color: !muted ? "var(--on-accent)" : "var(--dim)",
-                border: "1px solid var(--border)",
+                border: !muted ? "2px solid var(--gold)" : "1px solid var(--border)",
+                boxShadow: !muted
+                  ? "0 0 0 2px color-mix(in srgb, var(--gold) 28%, transparent)"
+                  : "none",
               }}
             >
-              {muted ? "🔇 Mudo" : "🔊 Ligado"}
+              {muted ? "🔇 Mudo" : "✓ 🔊 Ligado"}
             </button>
           </div>
 
@@ -669,22 +740,30 @@ export function SettingsModal({
                 Rápido mantém o ritmo sem travar a tela
               </div>
             </div>
-            <div className="flex gap-1">
-              {(["quick", "fullscreen"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => onDiscoveryMode(mode)}
-                  className="rounded-full px-2.5 py-1 text-xs font-extrabold"
-                  style={{
-                    background: discoveryMode === mode ? "var(--accent)" : "var(--surface)",
-                    color: discoveryMode === mode ? "var(--on-accent)" : "var(--dim)",
-                    border: "1px solid var(--border)",
-                  }}
-                >
-                  {mode === "quick" ? "Rápido" : "Tela cheia"}
-                </button>
-              ))}
+            <div className="flex gap-1.5">
+              {(["quick", "fullscreen"] as const).map((mode) => {
+                const act = discoveryMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={act}
+                    onClick={() => onDiscoveryMode(mode)}
+                    className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                    style={{
+                      background: act ? "var(--accent)" : "var(--surface)",
+                      color: act ? "var(--on-accent)" : "var(--dim)",
+                      border: act ? "2px solid var(--gold)" : "1px solid var(--border)",
+                      boxShadow: act
+                        ? "0 0 0 2px color-mix(in srgb, var(--gold) 28%, transparent)"
+                        : "none",
+                    }}
+                  >
+                    {act ? "✓ " : ""}
+                    {mode === "quick" ? "Rápido" : "Tela cheia"}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -694,28 +773,39 @@ export function SettingsModal({
           Tema visual
         </h3>
         <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tema visual">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={theme === t.id}
-              onClick={() => onTheme(t.id)}
-              className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold"
-              style={{
-                background: "var(--surface2)",
-                border: theme === t.id ? "2px solid var(--gold)" : "1px solid var(--border)",
-                color: "var(--text)",
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="h-7 w-7 shrink-0 rounded-full"
-                style={{ background: t.swatch, border: "1px solid var(--border)" }}
-              />
-              {t.label}
-            </button>
-          ))}
+          {THEMES.map((t) => {
+            const act = theme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={act}
+                onClick={() => onTheme(t.id)}
+                className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold"
+                style={{
+                  background: "var(--surface2)",
+                  border: act ? "2px solid var(--gold)" : "1px solid var(--border)",
+                  boxShadow: act
+                    ? "0 0 0 2px color-mix(in srgb, var(--gold) 24%, transparent)"
+                    : "none",
+                  color: "var(--text)",
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-7 w-7 shrink-0 rounded-full"
+                  style={{ background: t.swatch, border: "1px solid var(--border)" }}
+                />
+                <span className="flex-1 truncate">{t.label}</span>
+                {act && (
+                  <span className="text-xs font-extrabold" style={{ color: "var(--gold)" }}>
+                    ✓
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Saves */}
@@ -917,7 +1007,7 @@ export function SettingsModal({
           >
             InfiniteCraftWiki
           </a>{" "}
-          (MIT), inspirado no Infinite Craft de Neal Agarwal. Ramo Brasil, Ramo Murim &amp; Cultivo, fusão direcional, motor orgânico e recursos v2.3 são criação própria deste projeto.
+          (MIT), inspirado no Infinite Craft de Neal Agarwal. Ramo Brasil, Ramo Murim &amp; Cultivo, fusão direcional, motor orgânico e curadoria v2.4 são criação própria deste projeto.
         </p>
         <p className="mt-2 text-xs font-extrabold italic" style={{ color: "var(--gold)" }}>
           *Created by Mlos*

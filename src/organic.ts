@@ -1,4 +1,4 @@
-// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.3.
+// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.4.
 // Created by Mlos
 import { ITEMS } from "./catalog";
 import { CLEANUP_OVERRIDES, ITEMS_V23 } from "./expansion_v23";
@@ -222,6 +222,17 @@ const ENTITY_TRAITS: Record<string, Trait[]> = {
   cultivador: ["murim", "qi", "humano"],
   seita: ["murim", "cidade"],
   imortal: ["murim", "qi", "tempo"],
+  masmorra: ["murim", "monstro", "sombra"],
+  cacador: ["murim", "guerra", "humano"],
+  isekai: ["murim", "magia", "espaco"],
+  regressao: ["murim", "tempo"],
+  sertao: ["brasil", "terra", "sol"],
+  cerrado: ["brasil", "planta", "terra"],
+  pampa: ["brasil", "terra", "animal"],
+  mangue: ["brasil", "agua", "planta"],
+  "buraco branco": ["espaco", "luz", "tempo"],
+  "minato namikaze": ["murim", "raio", "tempo", "humano"],
+  goku: ["murim", "qi", "espaco", "guerra", "humano"],
 };
 
 // Palavras-chave (substring/token no nome normalizado)
@@ -490,7 +501,39 @@ const TOKEN_TRAITS: Record<string, Trait[]> = {
   talisma: ["murim", "magia"],
   tribulacao: ["murim", "tempestade", "raio"],
   ascensao: ["murim", "ceu"],
+  bambu: ["murim", "planta", "madeira"],
+  masmorra: ["murim", "sombra", "pedra"],
+  cacador: ["murim", "guerra", "humano"],
+  isekai: ["murim", "magia"],
+  regressao: ["murim", "tempo"],
   tita: ["deus", "mitologia"],
+  // Vocabulário extra v2.4 (natureza, Brasil, cozinha, combate, fantasia)
+  pantano: ["agua", "terra", "planta"],
+  algas: ["mar", "planta"],
+  parede: ["cidade", "pedra"],
+  tijolo: ["cidade", "pedra"],
+  sangue: ["morte", "humano"],
+  barro: ["terra", "agua"],
+  argila: ["terra", "agua"],
+  mangue: ["brasil", "agua", "planta"],
+  cerrado: ["brasil", "planta", "terra"],
+  caatinga: ["brasil", "terra", "sol"],
+  pampa: ["brasil", "terra"],
+  sertao: ["brasil", "terra", "sol"],
+  fuba: ["comida", "brasil"],
+  farinha: ["comida"],
+  pipoca: ["comida", "festa"],
+  milho: ["comida", "planta", "brasil"],
+  cachaca: ["comida", "brasil", "festa"],
+  caipirinha: ["comida", "brasil", "festa"],
+  berimbau: ["musica", "brasil", "guerra"],
+  frevo: ["musica", "brasil", "festa"],
+  forro: ["musica", "brasil", "festa"],
+  espelho: ["magia", "luz"],
+  sonho: ["magia", "lua"],
+  lanca: ["guerra", "metal"],
+  flecha: ["guerra", "madeira"],
+  forja: ["fogo", "metal"],
 };
 
 const CAT_SECONDARY_TRAITS: Record<string, Trait[]> = {
@@ -1479,6 +1522,295 @@ const ORGANIC_RULES: OrganicRule[] = [
       { name: "Cume do Dao", emoji: "🏔️", cat: "murim" },
     ],
   },
+  // ---- Novas regras criativas v2.4 (cobrindo lacunas & noMatch plausíveis!) ----
+  {
+    a: "tempestade",
+    b: "agua",
+    preferCatalog: ["Tempestade Tropical", "Tsunami", "Furacão", "Encontro das Águas"],
+    organic: [
+      { name: "Tormenta do Lago", emoji: "⛈️", cat: "natureza" },
+      { name: "Tromba d'Água", emoji: "🌊", cat: "natureza" },
+    ],
+  },
+  {
+    a: "tempestade",
+    b: "terra",
+    preferCatalog: ["Tempestade Tropical", "Tempestade de Areia", "Avalanche", "Lama"],
+    organic: [
+      { name: "Tempestade de Lama", emoji: "🌧️", cat: "natureza" },
+      { name: "Erosão Selvagem", emoji: "⛰️", cat: "natureza" },
+    ],
+  },
+  {
+    a: "mar",
+    b: "planta",
+    preferCatalog: ["Recife de Coral", "Floresta de Algas", "Algas", "Coral"],
+    organic: [
+      { name: "Jardim Submarino", emoji: "🪸", cat: "mar" },
+      { name: "Kelp Sagrado", emoji: "🌿", cat: "mar" },
+    ],
+  },
+  {
+    a: "fogo",
+    b: "comida",
+    preferCatalog: ["Churrasco", "Pipoca", "Pão", "Caramelo", "Fondue"],
+    organic: [
+      { name: "Prato Flamejante", emoji: "🔥", cat: "comida" },
+      { name: "Assado Dourado", emoji: "🍖", cat: "comida" },
+    ],
+  },
+  {
+    a: "gelo",
+    b: "comida",
+    preferCatalog: ["Sorvete", "Açaí na Tigela", "Gelato", "Chá Gelado"],
+    organic: [
+      { name: "Sobremesa Polar", emoji: "🍨", cat: "comida" },
+      { name: "Caldo Congelado", emoji: "🧊", cat: "comida" },
+    ],
+  },
+  {
+    a: "agua",
+    b: "comida",
+    preferCatalog: ["Sopa", "Chá", "Caldo Verde", "Massa", "Ramen"],
+    organic: [
+      { name: "Caldo Aromático", emoji: "🍲", cat: "comida" },
+      { name: "Infusão Fresca", emoji: "🍵", cat: "comida" },
+    ],
+  },
+  {
+    a: "musica",
+    b: "brasil",
+    preferCatalog: ["Samba", "Bossa Nova", "Frevo", "Forró", "Sertanejo", "Axé", "Choro"],
+    organic: [
+      { name: "Roda de Samba", emoji: "🥁", cat: "brasil" },
+      { name: "Canto Brasileiro", emoji: "🎶", cat: "brasil" },
+    ],
+  },
+  {
+    a: "comida",
+    b: "brasil",
+    preferCatalog: ["Feijoada", "Acarajé", "Moqueca", "Pão de Queijo", "Brigadeiro", "Coxinha", "Paçoca"],
+    organic: [
+      { name: "Prato Regional", emoji: "🍲", cat: "brasil" },
+      { name: "Tempero da Terra", emoji: "🌶️", cat: "brasil" },
+    ],
+  },
+  {
+    a: "animal",
+    b: "brasil",
+    preferCatalog: ["Onça-Pintada", "Capivara", "Arara", "Tucano", "Lobo-Guará", "Tatu-Bola", "Tamanduá-Bandeira"],
+    organic: [
+      { name: "Fera da Mata", emoji: "🐆", cat: "brasil" },
+      { name: "Espírito Pantaneiro", emoji: "🦜", cat: "brasil" },
+    ],
+  },
+  {
+    a: "festa",
+    b: "brasil",
+    preferCatalog: ["Carnaval", "Festa Junina", "Escola de Samba", "Trio Elétrico", "Quadrilha"],
+    organic: [
+      { name: "Folia Brasileira", emoji: "🎉", cat: "brasil" },
+      { name: "Arraial Dourado", emoji: "🎊", cat: "brasil" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "fogo",
+    preferCatalog: ["Chama Sagrada", "Chama de Jade", "Fornalha de Pílulas", "Fogo do Dragão"],
+    organic: [
+      { name: "Chama Espiritual", emoji: "🔥", cat: "murim" },
+      { name: "Punho Flamejante", emoji: "👊", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "gelo",
+    preferCatalog: ["Gelo Eterno", "Tigre Branco", "Lâmina de Qi", "Dragão de Gelo"],
+    organic: [
+      { name: "Palma Glacial", emoji: "❄️", cat: "murim" },
+      { name: "Qi de Geada", emoji: "🧊", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "raio",
+    preferCatalog: ["Tribulação Celestial", "Relâmpago Divino", "Punho do Trovão", "Lança do Trovão"],
+    organic: [
+      { name: "Corpo do Trovão", emoji: "⚡", cat: "murim" },
+      { name: "Golpe Celestial", emoji: "🌩️", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "sombra",
+    preferCatalog: ["Seita Demoníaca", "Assassino das Sombras", "Aura Assassina", "Solo Leveling"],
+    organic: [
+      { name: "Manto da Sombra", emoji: "🌑", cat: "murim" },
+      { name: "Passo Oculto", emoji: "👤", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "guerra",
+    preferCatalog: ["Torneio Murim", "Arena de Duelo", "Espada Espiritual", "Grande Mestre", "Monge Guerreiro"],
+    organic: [
+      { name: "Duelo de Seitas", emoji: "⚔️", cat: "murim" },
+      { name: "Arte da Guerra", emoji: "🛡️", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "animal",
+    preferCatalog: ["Mestre das Bestas", "Dragão Azure", "Fênix de Jade", "Tigre Branco", "Tartaruga Negra"],
+    organic: [
+      { name: "Besta Espiritual", emoji: "🐾", cat: "murim" },
+      { name: "Fera Milenar", emoji: "🐅", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "fogo",
+    preferCatalog: ["Chama Sagrada", "Fornalha de Pílulas", "Chama de Jade"],
+    organic: [
+      { name: "Qi Flamejante", emoji: "🔥", cat: "murim" },
+      { name: "Centelha Interna", emoji: "✨", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "gelo",
+    preferCatalog: ["Gelo Eterno", "Dragão de Gelo", "Lótus de Jade"],
+    organic: [
+      { name: "Qi Glacial", emoji: "❄️", cat: "murim" },
+      { name: "Sopro de Jade", emoji: "🧊", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "agua",
+    preferCatalog: ["Nascente Espiritual", "Chá Espiritual", "Lago Sagrado"],
+    organic: [
+      { name: "Qi Fluido", emoji: "💧", cat: "murim" },
+      { name: "Onda Interna", emoji: "🌊", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "vento",
+    preferCatalog: ["Passo Fantasma", "Espada Voadora", "Nuvem Voadora"],
+    organic: [
+      { name: "Qi Celestial", emoji: "🌬️", cat: "murim" },
+      { name: "Leveza das Nuvens", emoji: "☁️", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "terra",
+    preferCatalog: ["Formação Espiritual", "Pedra Espiritual", "Corpo Dourado"],
+    organic: [
+      { name: "Qi da Terra", emoji: "🪨", cat: "murim" },
+      { name: "Pilar Espiritual", emoji: "⛰️", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "sombra",
+    preferCatalog: ["Aura Assassina", "Seita Demoníaca", "Demônio Celestial"],
+    organic: [
+      { name: "Qi Demoníaco", emoji: "🌑", cat: "murim" },
+      { name: "Névoa Sombria", emoji: "💨", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "luz",
+    preferCatalog: ["Caminho da Luz", "Harmonia Celestial", "Soberano Celestial"],
+    organic: [
+      { name: "Qi Dourado", emoji: "✨", cat: "murim" },
+      { name: "Aura Sagrada", emoji: "🌟", cat: "murim" },
+    ],
+  },
+  {
+    a: "espaco",
+    b: "magia",
+    preferCatalog: ["Portal", "Multiverso", "Vazio Primordial", "Buraco de Minhoca"],
+    organic: [
+      { name: "Fenda Cósmica", emoji: "🌌", cat: "espaco" },
+      { name: "Magia Estelar", emoji: "✨", cat: "espaco" },
+    ],
+  },
+  {
+    a: "tempo",
+    b: "magia",
+    preferCatalog: ["Regressão Temporal", "Ampulheta", "Eternidade", "Reencarnação"],
+    organic: [
+      { name: "Eco do Tempo", emoji: "⏳", cat: "sobrenatural" },
+      { name: "Feitiço Antigo", emoji: "🕰️", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "arte",
+    b: "tecnologia",
+    preferCatalog: ["Holograma", "Cinema", "Fotografia", "Impressora 3D", "Videogame"],
+    organic: [
+      { name: "Arte Digital", emoji: "🎨", cat: "tecnologia" },
+      { name: "Tela Luminosa", emoji: "💡", cat: "tecnologia" },
+    ],
+  },
+  {
+    a: "ouro",
+    b: "dragao",
+    preferCatalog: ["Tesouro", "Armadura Dourada", "Núcleo Dourado", "El Dorado"],
+    organic: [
+      { name: "Hoard Dourado", emoji: "💰", cat: "sobrenatural" },
+      { name: "Escama Dourada", emoji: "🐉", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "veneno",
+    b: "guerra",
+    preferCatalog: ["Veneno das Mil Flores", "Seita do Veneno", "Assassino das Sombras"],
+    organic: [
+      { name: "Flecha Envenenada", emoji: "🏹", cat: "sobrenatural" },
+      { name: "Lâmina Tóxica", emoji: "🧪", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "sombra",
+    b: "guerra",
+    preferCatalog: ["Ninja", "Assassino das Sombras", "Solo Leveling", "Aura Assassina"],
+    organic: [
+      { name: "Guerreiro Noturno", emoji: "🥷", cat: "sobrenatural" },
+      { name: "Emboscada Sombria", emoji: "🌑", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "luz",
+    b: "guerra",
+    preferCatalog: ["Caminho da Luz", "Excalibur", "Cavaleiro", "Aliança Ortodoxa"],
+    organic: [
+      { name: "Paladino Solar", emoji: "⚔️", cat: "sobrenatural" },
+      { name: "Escudo Radiante", emoji: "🛡️", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "pedra",
+    b: "cidade",
+    preferCatalog: ["Muralha", "Castelo", "Ponte", "Torre de Vigia", "Pirâmide"],
+    organic: [
+      { name: "Fortaleza Antiga", emoji: "🏰", cat: "cidade" },
+      { name: "Calçada de Pedra", emoji: "🧱", cat: "cidade" },
+    ],
+  },
+  {
+    a: "raio",
+    b: "terra",
+    preferCatalog: ["Vidro", "Fulgurito", "Terremoto", "Minério"],
+    organic: [
+      { name: "Solo Magnetizado", emoji: "⚡", cat: "natureza" },
+      { name: "Cratera Elétrica", emoji: "💥", cat: "natureza" },
+    ],
+  },
 ];
 
 // Indexa regras por par de traços para busca O(1)
@@ -1497,20 +1829,61 @@ for (const r of ORGANIC_RULES) {
 // ---------- Acúmulo natural X + X (ponte pro catálogo, sem inventar "Mega X") ----------
 
 const SELF_MERGE_BRIDGE: Record<string, string> = {
+  agua: "Lago",
+  lago: "Mar",
+  mar: "Oceano",
+  rio: "Delta",
+  fogo: "Vulcão",
+  vento: "Tornado",
+  terra: "Continente",
+  pedra: "Rocha",
   rocha: "Montanha",
   pedregulho: "Montanha",
+  montanha: "Cordilheira",
+  areia: "Deserto",
+  neve: "Nevasca",
+  gelo: "Geleira",
   nuvem: "Tempestade",
   chuva: "Tempestade",
   onda: "Tsunami",
-  neve: "Nevasca",
-  gelo: "Iceberg",
-  areia: "Deserto",
-  estrela: "Galáxia",
-  casa: "Cidade",
+  planta: "Jardim",
+  flor: "Buquê",
   arvore: "Floresta",
-  fogo: "Vulcão",
-  agua: "Lago",
-  vento: "Tornado",
+  floresta: "Selva",
+  ilha: "Arquipélago",
+  tijolo: "Parede",
+  parede: "Muralha",
+  casa: "Vila",
+  vila: "Cidade",
+  cidade: "Continente",
+  humano: "Família",
+  espada: "Guerra",
+  livro: "Biblioteca",
+  musica: "Sinfonia",
+  estrela: "Constelação",
+  constelacao: "Galáxia",
+  galaxia: "Universo",
+  universo: "Multiverso",
+  tempo: "Eternidade",
+  espelho: "Infinito",
+  portal: "Multiverso",
+  qi: "Dantian",
+  cultivador: "Seita",
+  samba: "Carnaval",
+  dragao: "Reino",
+  peixe: "Cardume",
+  passaro: "Bando",
+  molecula: "Célula",
+  celula: "Vida",
+  semente: "Planta",
+  madeira: "Casa",
+  ouro: "Tesouro",
+  moeda: "Dinheiro",
+  raio: "Tempestade",
+  trovao: "Tempestade",
+  lama: "Pântano",
+  poeira: "Tempestade de Areia",
+  fumaca: "Nuvem",
 };
 
 // ---------- Rotas temáticas específicas (Nárnia, Rei da Noite, Megazord, Portal) ----------
@@ -1556,6 +1929,78 @@ const SPECIFIC_PAIR_RULES: SpecificPairRule[] = [
     matchA: ["jogo", "laser", "ciencia", "computador"],
     matchB: ["espaco", "planeta", "universo", "galaxia", "magia", "buraco negro", "tecnologia"],
     preferCatalog: ["Portal"],
+  },
+  // Easter eggs v2.4 (games, animes, mitologia & cultura pop — sempre no catálogo 10k!)
+  {
+    matchA: ["raposa"],
+    matchB: ["ilha", "maca", "portal", "caixa"],
+    preferCatalog: ["Crash Bandicoot"],
+  },
+  {
+    matchA: ["cacador", "masmorra", "monarca das sombras"],
+    matchB: ["sombra", "sistema", "rei", "exercito"],
+    preferCatalog: ["Solo Leveling"],
+  },
+  {
+    matchA: ["dragon ball", "kamehameha", "super saiyajin", "shenlong"],
+    matchB: ["luta", "dragao", "estrela", "poder"],
+    preferCatalog: ["Dragon Ball Z", "Dragon Ball"],
+  },
+  {
+    matchA: ["ninja", "sharingan", "rasengan"],
+    matchB: ["raposa", "vento", "sombra", "vila"],
+    preferCatalog: ["Naruto"],
+  },
+  {
+    matchA: ["espada"],
+    matchB: ["pedra", "lago", "rei"],
+    preferCatalog: ["Excalibur"],
+  },
+  {
+    matchA: ["zeus"],
+    matchB: ["montanha", "ceu", "aguia"],
+    preferCatalog: ["Olimpo"],
+  },
+  {
+    matchA: ["odin"],
+    matchB: ["guerreiro", "espada", "corvo"],
+    preferCatalog: ["Valhalla"],
+  },
+  {
+    matchA: ["poseidon"],
+    matchB: ["cidade", "tridente", "ilha"],
+    preferCatalog: ["Atlântida"],
+  },
+  {
+    matchA: ["ouro"],
+    matchB: ["selva", "cidade", "amazonia"],
+    preferCatalog: ["El Dorado"],
+  },
+  {
+    matchA: ["computador"],
+    matchB: ["pilula", "mundo", "codigo"],
+    preferCatalog: ["Matrix"],
+  },
+  // Novos bônus v2.4 final (Buraco Branco, Minato Namikaze, Goku)
+  {
+    matchA: ["buraco negro"],
+    matchB: ["luz", "espelho", "tempo"],
+    preferCatalog: ["Buraco Branco"],
+  },
+  {
+    matchA: ["naruto", "rasengan"],
+    matchB: ["raio", "tempo", "relampago"],
+    preferCatalog: ["Minato Namikaze"],
+  },
+  {
+    matchA: ["goku"],
+    matchB: ["dragon ball", "raio", "estrela", "luta"],
+    preferCatalog: ["Super Saiyajin", "Kamehameha"],
+  },
+  {
+    matchA: ["sun wukong"],
+    matchB: ["espaco", "estrela", "galaxia"],
+    preferCatalog: ["Goku"],
   },
 ];
 

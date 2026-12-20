@@ -8,6 +8,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  BONUS_ITEMS_V24,
+  CREATIVE_DIR_V24,
+  CREATIVE_SYM_V24,
+  INGREDIENT_ALIASES,
+  SELF_MERGE_V24,
+} from "./curated_recipes_v24.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -173,6 +180,7 @@ const NAME_FIXES = {
   1294: ["Triturador", "🔧"],
   1302: ["Rum de Barbados", "🍹", "comida"],
   1307: ["Trator Voador", "🚜", "tecnologia"],
+  1440: ["Sorvete Crocante", "🍦", "comida"],
   1459: ["Urso Guardião", "🐻"],
   1541: ["Velejador de Prancha", "🏄"],
   1702: ["Onda Espumante", "🍺", "mar"],
@@ -185,26 +193,44 @@ const NAME_FIXES = {
   2200: ["Refri Tornado", "🌪️"],
   2201: ["Refri Vulcão", "🌋"],
   2202: ["Terremoto Cítrico", "🥤"],
+  2375: ["Vaporpunk", "💨", "cultura-pop"],
+  2376: ["Chápunk", "🍵", "cultura-pop"],
   2743: ["Astronauta Cítrico", "👨‍🚀"],
   2752: ["Avalanche Cítrica", "🏔️"],
+  2773: ["Barco Banana", "🛥️", "mar"],
   2920: ["Fã de Refrigerante", "🥤"],
+  2984: ["Chá Chai com Leite", "🍵", "comida"],
   3154: ["Doce de Arroz", "🍪"],
   3301: ["Prancha de Fogo", "🔥"],
   3302: ["Cabra Flamejante", "🐐"],
+  3304: ["Peixe com Fritas", "🐟", "comida"],
+  3466: ["Chá Quente com Mel", "🍹", "comida"],
+  3504: ["Jabba the Hutt", "🐸", "cultura-pop"],
+  3557: ["Jipe Off-Road", "🚙", "cidade"],
+  3601: ["Ilha do Amor", "🌴", "lugares"],
+  3689: ["Ilha dos Macacos", "🐒", "lugares"],
   3705: ["Monte Abissal", "🗻"],
   3724: ["Refri Energético", "⚡"],
   3725: ["Refri do Pântano", "🥤"],
   3726: ["Refri Elétrico", "💡"],
   3727: ["Refrimóvel", "🚗"],
+  3734: ["Carro Esportivo Clássico", "🚗", "cidade"],
   3859: ["Peixe Cítrico", "🐟"],
+  3997: ["Punk de Lama", "🟤", "cultura-pop"],
+  3998: ["Barco Steampunk", "🚢", "cultura-pop"],
+  3999: ["Rolo Steampunk", "🚂", "cultura-pop"],
   4067: ["Arroz Tufado", "🍚"],
   4077: ["Robô Cítrico", "🤖"],
   4089: ["Rolo Compressor Poluente", "🚜"],
   4092: ["Rolo Cítrico", "🔧"],
   4165: ["Cidade da Fumaça", "🏙️"],
   4167: ["Fumaça sobre a Água", "💨"],
+  4259: ["Sachê de Chá", "🍵", "comida"],
+  4369: ["Rei dos Trolls", "👹", "cultura-pop"],
   4382: ["Tsunami Cítrico", "🌀"],
+  4756: ["Yoga Quente", "🧘", "cidade"],
   4787: ["Lírio Cítrico", "🌸"],
+  4803: ["Super Cogumelo", "🍄", "cultura-pop"],
   4828: ["Refri Polar", "🧊"],
   4918: ["Sanduíche Cítrico", "🥪"],
 };
@@ -310,7 +336,26 @@ for (const fname of MODULE_ORDER) {
 }
 
 if (ITEMS_V23.length !== 5000) {
-  throw new Error(`Esperado exatamente 5000 novos itens curados, obteve ${ITEMS_V23.length}`);
+  throw new Error(`Esperado exatamente 5000 novos itens dos 17 módulos, obteve ${ITEMS_V23.length}`);
+}
+
+// 2.1) Anexa os 3 itens bônus pedidos pelo Matheus em APPEND-ONLY (IDs 10000..10002 — ZERO alteração em 0..9999!)
+for (const row of BONUS_ITEMS_V24) {
+  const [rawName, rawEmoji, cat, cost, extraCats] = row;
+  const name = rawName.trim();
+  const norm = normStr(name);
+  if (nameToId.has(norm)) {
+    throw new Error(`Item bônus duplicado: ${name}`);
+  }
+  const id = BASE_ITEMS.length + ITEMS_V23.length;
+  const emoji = safeEmoji(rawEmoji);
+  ITEMS_V23.push([name, emoji, cat, cost ?? 99]);
+  allItems.push([name, emoji, cat, cost ?? 99]);
+  nameToId.set(norm, id);
+  if (extraCats) addExtraCat(id, extraCats);
+}
+if (ITEMS_V23.length !== 5000 + BONUS_ITEMS_V24.length) {
+  throw new Error(`Contagem inesperada em ITEMS_V23: ${ITEMS_V23.length}`);
 }
 
 const tryId = (name) => nameToId.get(normStr(name));
@@ -391,6 +436,57 @@ const EXPLICIT_EXTRA_CATS = [
   ["Pirâmide", ["lugares"]],
   ["Atlântida", ["mar"]],
   ["Mordor", ["lugares"]],
+  // Expansão de multi-categorias v2.4
+  ["Brigadeiro", ["comida"]],
+  ["Coxinha", ["comida"]],
+  ["Paçoca", ["comida"]],
+  ["Tapioca", ["comida"]],
+  ["Beijinho", ["comida"]],
+  ["Cocada", ["comida"]],
+  ["Quindim", ["comida"]],
+  ["Cachaça", ["comida"]],
+  ["Caipirinha", ["comida"]],
+  ["Açaí", ["comida", "natureza"]],
+  ["Bossa Nova", ["cultura-pop"]],
+  ["Samba", ["cultura-pop"]],
+  ["Frevo", ["cultura-pop"]],
+  ["Forró", ["cultura-pop"]],
+  ["Sertanejo", ["cultura-pop"]],
+  ["Capoeira", ["cultura-pop", "murim"]],
+  ["Jiu-Jitsu Brasileiro", ["murim", "cultura-pop"]],
+  ["Cerrado", ["natureza", "lugares"]],
+  ["Pampa", ["natureza", "lugares"]],
+  ["Mula sem Cabeça", ["sobrenatural", "animais"]],
+  ["Boto Cor-de-Rosa", ["sobrenatural", "animais", "mar"]],
+  ["Cobra-Norato", ["sobrenatural", "animais"]],
+  ["Caipora", ["sobrenatural"]],
+  ["Mapinguari", ["sobrenatural"]],
+  ["Onça-Pintada", ["animais", "natureza"]],
+  ["Capivara", ["animais", "natureza"]],
+  ["Lobo-Guará", ["animais", "natureza"]],
+  ["Mico-Leão-Dourado", ["animais", "natureza"]],
+  ["Tamanduá-Bandeira", ["animais", "natureza"]],
+  ["Tatu-Bola", ["animais", "natureza"]],
+  ["Arara", ["animais", "natureza"]],
+  ["Tucano", ["animais", "natureza"]],
+  ["Solo Leveling", ["murim", "sobrenatural"]],
+  ["Dragon Ball", ["murim"]],
+  ["Dragon Ball Z", ["murim"]],
+  ["Naruto", ["murim"]],
+  ["Kung Fu Panda", ["murim", "animais"]],
+  ["Tigre Branco", ["animais"]],
+  ["Tartaruga Negra", ["animais", "mar"]],
+  ["Fênix de Jade", ["animais"]],
+  ["Dragão Azure", ["animais", "mar"]],
+  ["Dragão de Jade", ["animais"]],
+  ["Baleia", ["animais", "mar"]],
+  ["Golfinho", ["animais", "mar"]],
+  ["Orca", ["animais", "mar"]],
+  ["Pinguim", ["animais", "mar"]],
+  ["Foca", ["animais", "mar"]],
+  ["Cavalo-Marinho", ["animais", "mar"]],
+  ["Estrela-do-Mar", ["animais", "mar"]],
+  ["Água-Viva", ["animais", "mar"]],
 ];
 for (const [name, cats] of EXPLICIT_EXTRA_CATS) {
   const id = tryId(name);
@@ -616,8 +712,8 @@ const DIR_TRIPLES = [
   ["Raio", "Kung Fu", "Golpe dos Céus"],
   ["Kung Fu", "Ferro", "Punho de Ferro"],
   ["Ferro", "Kung Fu", "Bastão de Ferro"],
-  ["Shaolin", "Sino", "Sino Dourado"],
-  ["Sino", "Shaolin", "Monge Guerreiro"],
+  ["Shaolin", "Sino de Bronze", "Sino Dourado"],
+  ["Sino de Bronze", "Shaolin", "Monge Guerreiro"],
   ["Demônio Celestial", "Espada", "Espada do Demônio Celestial"],
   ["Espada", "Demônio Celestial", "Aura Assassina"],
   ["Núcleo Dourado", "Ouro", "Corpo Dourado"],
@@ -642,8 +738,8 @@ const DIR_TRIPLES = [
   ["Cidade", "Samba", "Carnaval"],
   ["Café", "Leite", "Café com Leite"],
   ["Leite", "Café", "Pão Francês"],
-  ["Churrasco", "Sul", "Churrasco Gaúcho"],
-  ["Sul", "Churrasco", "Fogo de Chão"],
+  ["Churrasco", "Pampa", "Churrasco Gaúcho"],
+  ["Pampa", "Churrasco", "Fogo de Chão"],
   ["Praia", "Fortaleza", "Pão de Açúcar"],
   ["Fortaleza", "Praia", "Copacabana"],
   ["Humano", "Espada", "Guerreiro"],
@@ -651,7 +747,7 @@ const DIR_TRIPLES = [
   ["Rei", "Espada", "Excalibur"],
   ["Espada", "Rei", "Camelot"],
   ["Rei", "Gelo", "Rei da Noite"],
-  ["Gelo", "Rei", "Trono Submerso"],
+  ["Gelo", "Rei", "Castelo de Gelo"],
   ["Madeira", "Casa", "Guarda-Roupa"],
   ["Casa", "Madeira", "Chalé"],
   ["Guarda-Roupa", "Neve", "Nárnia"],
@@ -671,15 +767,60 @@ const DIR_TRIPLES = [
 ];
 
 let dirAdded = 0;
-for (const [a, b, c] of DIR_TRIPLES) {
+const seenDirKeys = new Set();
+const ALL_DIR_TRIPLES = [...DIR_TRIPLES, ...CREATIVE_DIR_V24];
+for (const [a, b, c] of ALL_DIR_TRIPLES) {
   const ai = tryId(a);
   const bi = tryId(b);
   const ci = tryId(c);
-  if (ai !== undefined && bi !== undefined && ci !== undefined && ai !== bi) {
-    effectiveDir.set(dirKey(ai, bi), ci);
-    DIRECTED_RECIPES_V23.push(ai, bi, ci);
-    dirAdded++;
+  if (ai === undefined || bi === undefined || ci === undefined) {
+    throw new Error(`Receita direcional inválida (item ausente): ${a}(${ai}) -> ${b}(${bi}) = ${c}(${ci})`);
   }
+  if (ai === bi) {
+    throw new Error(`Receita direcional degenerada (a === b): ${a} -> ${b} = ${c}`);
+  }
+  const dk = dirKey(ai, bi);
+  if (seenDirKeys.has(dk)) continue; // mantém a primeira (prioridade para DIR_TRIPLES)
+  seenDirKeys.add(dk);
+  effectiveDir.set(dk, ci);
+  DIRECTED_RECIPES_V23.push(ai, bi, ci);
+  dirAdded++;
+}
+
+// 4.4 Evoluções naturais X + X (v2.4) & Receitas simétricas artesanais (v2.4)
+let selfMergeAdded = 0;
+for (const [a, c] of SELF_MERGE_V24) {
+  const ai = tryId(a);
+  const ci = tryId(c);
+  if (ai === undefined || ci === undefined) {
+    throw new Error(`Self-merge v2.4 inválido: ${a}(${ai}) + ${a} = ${c}(${ci})`);
+  }
+  if (ai === ci) continue;
+  const sk = symKey(ai, ai);
+  if (effectiveSym.has(sk)) continue;
+  effectiveSym.set(sk, ci);
+  SYMMETRIC_RECIPES_V23.push(ai, ai, ci);
+  selfMergeAdded++;
+}
+
+let creativeSymAdded = 0;
+let creativeSymSkippedBusy = 0;
+for (const [a, b, c] of CREATIVE_SYM_V24) {
+  const ai = tryId(a);
+  const bi = tryId(b);
+  const ci = tryId(c);
+  if (ai === undefined || bi === undefined || ci === undefined) {
+    throw new Error(`Receita simétrica v2.4 inválida: ${a}(${ai}) + ${b}(${bi}) = ${c}(${ci})`);
+  }
+  if (ai === bi || ai === ci || bi === ci) continue;
+  const sk = symKey(ai, bi);
+  if (effectiveSym.has(sk) || effectiveDir.has(dirKey(ai, bi)) || effectiveDir.has(dirKey(bi, ai))) {
+    creativeSymSkippedBusy++;
+    continue;
+  }
+  effectiveSym.set(sk, ci);
+  SYMMETRIC_RECIPES_V23.push(ai, bi, ci);
+  creativeSymAdded++;
 }
 
 // ---------- 5) ALOCADOR TOPOLÓGICO 100% SEMÂNTICO (ZERO fallbacks aleatórios e ZERO ciclos!) ----------
@@ -789,6 +930,14 @@ function addAndPropagate(a, b, targetId) {
   }
 }
 
+// Resolve ingrediente aplicando aliases curados da v2.4
+function resolveIngId(name) {
+  const direct = tryId(name);
+  if (direct !== undefined) return direct;
+  const alias = INGREDIENT_ALIASES[name];
+  return alias ? tryId(alias) : undefined;
+}
+
 // Passo A: Loop topológico de receitas primárias (prioriza 100% os pares escritos nos 17 módulos!)
 const unresolved = [];
 const resolvedIds = new Set();
@@ -803,14 +952,15 @@ while (progress) {
       progress = true;
       continue;
     }
-    const ai = tryId(p.ingA);
-    const bi = tryId(p.ingB);
+    const ai = resolveIngId(p.ingA);
+    const bi = resolveIngId(p.ingB);
+    const canSelf = ai !== undefined && ai === bi && !effectiveSym.has(symKey(ai, ai)) && ai !== p.id;
     if (
       ai !== undefined &&
       bi !== undefined &&
       reachedNow.has(ai) &&
       reachedNow.has(bi) &&
-      isPairFree(ai, bi)
+      (isPairFree(ai, bi) || canSelf)
     ) {
       addAndPropagate(ai, bi, p.id);
       resolvedIds.add(p.id);
@@ -820,10 +970,27 @@ while (progress) {
   }
 }
 
-// Passo B: Desbloqueio 100% SEMÂNTICO iterativo + reexecução do loop topológico primário!
+// Passo B: Desbloqueio 100% SEMÂNTICO iterativo + matching lexical + reexecução do loop topológico primário!
 let primaryDirect = resolvedIds.size;
+let lexicalFallback = 0;
 let semanticFallback = 0;
 const randomFallbacks = 0;
+
+// Índice lexical leve dos itens alcançados para fallbacks ultra-coerentes (v2.4)
+const LEX_STOP = new Set(["de", "do", "da", "dos", "das", "no", "na", "nos", "nas", "em", "com", "para", "por", "e", "a", "o", "as", "os", "um", "uma", "ao", "se"]);
+function nameTokens(str) {
+  return normStr(str)
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 4 && !LEX_STOP.has(t));
+}
+const tokenToIds = new Map();
+for (let i = 0; i < allItems.length; i++) {
+  for (const tok of nameTokens(allItems[i][0])) {
+    let arr = tokenToIds.get(tok);
+    if (!arr) { arr = []; tokenToIds.set(tok, arr); }
+    if (arr.length < 40) arr.push(i);
+  }
+}
 
 function getDomainIds(cat) {
   const names = SEMANTIC_DOMAIN_POOL[cat] ?? SEMANTIC_DOMAIN_POOL.natureza;
@@ -841,21 +1008,33 @@ function getDomainIds(cat) {
 }
 
 function trySemanticPair(p) {
-  const ai = tryId(p.ingA);
-  const bi = tryId(p.ingB);
+  const ai = resolveIngId(p.ingA);
+  const bi = resolveIngId(p.ingB);
   const dom = getDomainIds(p.cat);
   const allCats = [p.cat, ...(EXTRA_CATS[p.id] ?? [])];
 
   // 1) ingA (se alcançado) + âncora semântica do domínio
   if (ai !== undefined && reachedNow.has(ai)) {
     for (const d of dom) {
-      if (isPairFree(ai, d)) return [ai, d];
+      if (isPairFree(ai, d)) return { pair: [ai, d], kind: "lexical" };
     }
   }
   // 2) ingB (se alcançado) + âncora semântica do domínio
   if (bi !== undefined && reachedNow.has(bi)) {
     for (const d of dom) {
-      if (isPairFree(bi, d)) return [bi, d];
+      if (isPairFree(bi, d)) return { pair: [bi, d], kind: "lexical" };
+    }
+  }
+  // 2.5) Matching por sobreposição lexical nos tokens do próprio nome p.name (v2.4!)
+  const toks = nameTokens(p.name);
+  for (const tok of toks) {
+    const hits = tokenToIds.get(tok);
+    if (!hits) continue;
+    for (const hid of hits) {
+      if (hid === p.id || !reachedNow.has(hid)) continue;
+      for (const d of dom) {
+        if (isPairFree(hid, d)) return { pair: [hid, d], kind: "lexical" };
+      }
     }
   }
   // 3) Âncora do domínio principal × âncora de categoria extra ou secundária
@@ -863,7 +1042,7 @@ function trySemanticPair(p) {
     const cDom = getDomainIds(c);
     for (let i = 0; i < cDom.length; i++) {
       for (let j = i + 1; j < cDom.length; j++) {
-        if (isPairFree(cDom[i], cDom[j])) return [cDom[i], cDom[j]];
+        if (isPairFree(cDom[i], cDom[j])) return { pair: [cDom[i], cDom[j]], kind: "domain" };
       }
     }
   }
@@ -873,7 +1052,7 @@ function trySemanticPair(p) {
     const oDom = getDomainIds(otherCat);
     for (let i = 0; i < Math.min(dom.length, 20); i++) {
       for (let j = 0; j < Math.min(oDom.length, 25); j++) {
-        if (isPairFree(dom[i], oDom[j])) return [dom[i], oDom[j]];
+        if (isPairFree(dom[i], oDom[j])) return { pair: [dom[i], oDom[j]], kind: "domain" };
       }
     }
   }
@@ -881,14 +1060,15 @@ function trySemanticPair(p) {
 }
 
 while (pendingSet.size > 0) {
-  // Primeiro tenta desbloquear 1 item via par 100% semântico
+  // Primeiro tenta desbloquear 1 item via par 100% semântico/lexical
   const nextItem = pendingSet.values().next().value;
-  const pair = trySemanticPair(nextItem);
-  if (!pair) {
+  const hit = trySemanticPair(nextItem);
+  if (!hit) {
     throw new Error(`Sem par semântico livre para ${nextItem.id}:${nextItem.name} (${nextItem.cat})`);
   }
-  addAndPropagate(pair[0], pair[1], nextItem.id);
-  semanticFallback++;
+  addAndPropagate(hit.pair[0], hit.pair[1], nextItem.id);
+  if (hit.kind === "lexical") lexicalFallback++;
+  else semanticFallback++;
   pendingSet.delete(nextItem);
   unresolved.push(nextItem.id);
 
@@ -902,14 +1082,15 @@ while (pendingSet.size > 0) {
         subProg = true;
         continue;
       }
-      const ai = tryId(p.ingA);
-      const bi = tryId(p.ingB);
+      const ai = resolveIngId(p.ingA);
+      const bi = resolveIngId(p.ingB);
+      const canSelf = ai !== undefined && ai === bi && !effectiveSym.has(symKey(ai, ai)) && ai !== p.id;
       if (
         ai !== undefined &&
         bi !== undefined &&
         reachedNow.has(ai) &&
         reachedNow.has(bi) &&
-        isPairFree(ai, bi)
+        (isPairFree(ai, bi) || canSelf)
       ) {
         addAndPropagate(ai, bi, p.id);
         primaryDirect++;
@@ -920,7 +1101,7 @@ while (pendingSet.size > 0) {
   }
 }
 
-const fallbackLinked = semanticFallback;
+const fallbackLinked = lexicalFallback + semanticFallback;
 
 // ---------- 6) DIJKSTRA EXATO DE PROFUNDIDADE MÍNIMA NO GRAFO EFETIVO DE RUNTIME ----------
 
@@ -1077,10 +1258,34 @@ for (const it of ITEMS_V23) {
   }
 }
 
-console.log("=== EXPANSÃO V2.3 CURADA GERADA COM SUCESSO ===");
+// Métricas de conectividade do grafo efetivo (antes vs depois!)
+const outDeg = new Int32Array(allItems.length);
+const inDeg = new Int32Array(allItems.length);
+for (const [k, c] of effectiveSym.entries()) {
+  const [sa, sb] = k.split("|");
+  const a = Number(sa), b = Number(sb);
+  outDeg[a]++; if (a !== b) outDeg[b]++;
+  inDeg[c]++;
+}
+for (const [k, c] of effectiveDir.entries()) {
+  const [sa, sb] = k.split(">");
+  const a = Number(sa), b = Number(sb);
+  outDeg[a]++; if (a !== b) outDeg[b]++;
+  inDeg[c]++;
+}
+let leafBase = 0, leafNew = 0, multiInNew = 0;
+for (let i = 0; i < 5000; i++) if (outDeg[i] === 0) leafBase++;
+for (let i = 5000; i < allItems.length; i++) {
+  if (outDeg[i] === 0) leafNew++;
+  if (inDeg[i] >= 2) multiInNew++;
+}
+
+console.log("=== EXPANSÃO V2.4 (CURADORIA POTENTE & CRIATIVA) GERADA COM SUCESSO ===");
 console.log("Arquivo:", outPath, `(${(Buffer.byteLength(fileContent, "utf8") / 1024).toFixed(1)} KB)`);
 console.log("ITEMS_V23:", ITEMS_V23.length, "(total =", allItems.length, ")");
-console.log("Receitas diretas:", primaryDirect, "| Fallbacks semânticos:", fallbackLinked, "| Fallbacks aleatórios:", randomFallbacks, "| Ciclos desconectados:", disconnectedCycles);
+console.log("Receitas diretas:", primaryDirect, "| Fallbacks lexicais:", lexicalFallback, "| Fallbacks domínio:", semanticFallback, "| Fallbacks aleatórios:", randomFallbacks, "| Ciclos desconectados:", disconnectedCycles);
+console.log("Curadoria v2.4 -> selfMerge:", selfMergeAdded, "| creativeSym:", creativeSymAdded, `(ocupados: ${creativeSymSkippedBusy})`, "| directedTotal:", dirAdded);
+console.log("Conectividade -> totalSym:", effectiveSym.size, "| totalDir:", effectiveDir.size, "| leafBase:", leafBase, "| leafNew:", leafNew, "| multiInNew(inDeg>=2):", multiInNew);
 console.log("SYMMETRIC_RECIPES_V23 triplas:", SYMMETRIC_RECIPES_V23.length / 3);
 console.log("DIRECTED_RECIPES_V23 triplas:", DIRECTED_RECIPES_V23.length / 3, "(adicionadas:", dirAdded, ")");
 console.log("CLEANUP_OVERRIDES:", Object.keys(CLEANUP_OVERRIDES).length, "(cost overrides base:", baseCostOverrides, ")");
@@ -1091,7 +1296,7 @@ console.log("⚙️ count:", gearCount);
 console.log("Top 10 sufixos em v23:", Object.entries(sufFreq).sort((a, b) => b[1] - a[1]).slice(0, 10));
 console.log("Top 10 emojis (10k):", Object.entries(emojiFreq).sort((a, b) => b[1] - a[1]).slice(0, 10));
 console.log("Categorias (primária):", catCounts);
-for (const name of ["Vida", "Animal", "Cobra", "Peixe", "Pássaro", "Abelha", "Cachorro", "Gato", "Dragão", "Cultivador", "Qi", "Sun Wukong", "Tribulação Celestial", "Nuvem Voadora", "Dragão do Equilíbrio", "Harmonia Dracônica", "Rei Dragão dos Mares", "Armadura Dourada", "Vulcão Submarino", "Ilha Vulcânica", "Trovão do Dragão"]) {
+for (const name of ["Vida", "Animal", "Cobra", "Peixe", "Pássaro", "Abelha", "Cachorro", "Gato", "Dragão", "Cultivador", "Qi", "Sun Wukong", "Tribulação Celestial", "Nuvem Voadora", "Dragão do Equilíbrio", "Harmonia Dracônica", "Rei Dragão dos Mares", "Armadura Dourada", "Vulcão Submarino", "Ilha Vulcânica", "Trovão do Dragão", "Buraco Branco", "Minato Namikaze", "Goku"]) {
   const idx = tryId(name);
   console.log(`  Cost ${name} (${idx}):`, idx !== undefined ? dist[idx] : "MISSING");
 }

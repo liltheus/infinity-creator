@@ -15,9 +15,11 @@ import {
   categoryLabel,
   combine,
   computeAchievements,
+  computeDailyStreak,
   findSmartHint,
   freshSave,
   getDailyChallenge,
+  getDailyMinSteps,
   itemInfo,
   normalize,
   todayDateKey,
@@ -154,7 +156,7 @@ export function App() {
   const [onlyUnique, setOnlyUnique] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("recentes");
-  const [sortAsc, setSortAsc] = useState(false);
+  const [sortReverse, setSortReverse] = useState(false);
   const [randomSeed, setRandomSeed] = useState(1);
   const [renderLimit, setRenderLimit] = useState(150);
 
@@ -177,6 +179,14 @@ export function App() {
   const [showAchievements, setShowAchievements] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [hintMode, setHintMode] = useState<HintMode>("general");
+  const [revealedHintKey, setRevealedHintKey] = useState<string | null>(null);
+  const [lastFusion, setLastFusion] = useState<{
+    a: ItemId;
+    b: ItemId;
+    result: ItemId;
+    directed: boolean;
+    hasMirrorHint: boolean;
+  } | null>(null);
   const [showBoardMenu, setShowBoardMenu] = useState(false);
 
   // Refs
@@ -224,6 +234,7 @@ export function App() {
     setCamera(s?.camera ?? { x: 0, y: 0, zoom: 1 });
     setSelectedUids([]);
     setUndoStack([]);
+    setLastFusion(null);
   }, [activeSlot]);
 
   // Observa tamanho real da janela/viewport (rotação fluida no celular e WebView)
@@ -504,6 +515,13 @@ export function App() {
       nextSave = { ...nextSave, board: nextBoard };
       updateActiveSave(nextSave);
       setSelectedUids([newUid]);
+      setLastFusion({
+        a: aId,
+        b: bId,
+        result: res.resultId,
+        directed: res.isDirected,
+        hasMirrorHint: res.hasUndiscoveredMirror,
+      });
 
       // Checa novas conquistas
       const newlyUnlocked = computeAchievements(nextSave).filter(
@@ -511,9 +529,16 @@ export function App() {
       );
 
       // Efeitos sonoros e visuais
+      const mirrorTip = res.hasUndiscoveredMirror
+        ? " · 🔄 Dica: tente inverter a ordem!"
+        : "";
       if (hitDaily) {
+        const nextStreak = computeDailyStreak(nextSave.dailyDone, todayKey);
         sound.playDiscovery();
-        showToast(`🏆 Desafio do Dia concluído: ${info.emoji} ${info.name}!`);
+        showToast(
+          `🏆 Desafio do Dia concluído: ${info.emoji} ${info.name}!` +
+            (nextStreak.current > 0 ? ` 🔥 ${nextStreak.current}d` : ""),
+        );
       } else if (res.isMirrorDiscovery) {
         sound.playDiscovery();
         showToast(
@@ -543,18 +568,18 @@ export function App() {
         } else {
           showToast(
             res.fromOrganic
-              ? `🌟 Criação única: ${info.emoji} ${info.name}!`
+              ? `🌟 Criação única: ${info.emoji} ${info.name}!${mirrorTip}`
               : res.isDirected
-                ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}!`
-                : `✨ Nova descoberta: ${info.emoji} ${info.name}!`,
+                ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}!${mirrorTip}`
+                : `✨ Nova descoberta: ${info.emoji} ${info.name}!${mirrorTip}`,
           );
         }
       } else {
         sound.playInstance();
         showToast(
           res.isDirected
-            ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}`
-            : `${info.emoji} ${info.name}`,
+            ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}${mirrorTip}`
+            : `${info.emoji} ${info.name}${mirrorTip}`,
         );
       }
 
@@ -1281,15 +1306,39 @@ export function App() {
       list.reverse();
     }
 
-    if (sortAsc && sortMode !== "aleatorio") {
+    if (sortReverse && sortMode !== "aleatorio") {
       list.reverse();
     }
     return list;
-  }, [allDiscovered, catFilter, hiddenSet, onlyUnique, randomSeed, search, showHidden, sortAsc, sortMode]);
+  }, [allDiscovered, catFilter, hiddenSet, onlyUnique, randomSeed, search, showHidden, sortReverse, sortMode]);
 
   useEffect(() => {
     setRenderLimit(150);
-  }, [search, catFilter, onlyUnique, showHidden, sortMode, sortAsc, activeSlot]);
+  }, [search, catFilter, onlyUnique, showHidden, sortMode, sortReverse, activeSlot]);
+
+  const sortDirectionMeta = useMemo(() => {
+    if (sortMode === "aleatorio") {
+      return { icon: "🎲", title: "Embaralhar novamente" };
+    }
+    if (sortMode === "recentes") {
+      return !sortReverse
+        ? { icon: "↓", title: "Mais recentes primeiro (clique para mais antigos)" }
+        : { icon: "↑", title: "Mais antigos primeiro (clique para mais recentes)" };
+    }
+    if (sortMode === "nome") {
+      return !sortReverse
+        ? { icon: "↑", title: "Ordem alfabética A → Z (clique para Z → A)" }
+        : { icon: "↓", title: "Ordem alfabética Z → A (clique para A → Z)" };
+    }
+    if (sortMode === "tamanho") {
+      return !sortReverse
+        ? { icon: "↑", title: "Do nome mais curto ao mais longo" }
+        : { icon: "↓", title: "Do nome mais longo ao mais curto" };
+    }
+    return !sortReverse
+      ? { icon: "↑", title: "Emoji crescente (clique para inverter)" }
+      : { icon: "↓", title: "Emoji decrescente (clique para inverter)" };
+  }, [sortMode, sortReverse]);
 
   const toggleHideItem = useCallback(
     (id: ItemId) => {
@@ -1317,6 +1366,20 @@ export function App() {
           )
         : null,
     [currentSave, daily.item.id, hintMode, showHint],
+  );
+  const currentHintKey = currentHint
+    ? `${hintMode}:${currentHint.a}:${currentHint.b}:${currentHint.result}`
+    : null;
+  const dailyStreak = useMemo(
+    () => computeDailyStreak(currentSave.dailyDone, todayKey),
+    [currentSave.dailyDone, todayKey],
+  );
+  const dailyMinSteps = useMemo(
+    () =>
+      typeof daily.item.id === "number"
+        ? getDailyMinSteps(currentSave, daily.item.id)
+        : null,
+    [currentSave, daily.item.id],
   );
 
   // Preferências
@@ -1487,6 +1550,32 @@ export function App() {
                   {daily.item.emoji} {daily.item.name}
                 </strong>
               </span>
+              {dailyMinSteps !== null && dailyMinSteps > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
+                  title="Rota mínima exata a partir dos seus itens atuais"
+                  style={{
+                    background: "var(--surface2)",
+                    border: "1px solid var(--border)",
+                    color: "var(--dim)",
+                  }}
+                >
+                  {dailyMinSteps} {dailyMinSteps === 1 ? "passo" : "passos"}
+                </span>
+              )}
+              {dailyStreak.current > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
+                  title={`Sequência atual: ${dailyStreak.current} dia(s) · Recorde: ${dailyStreak.best} dia(s)`}
+                  style={{
+                    background: "color-mix(in srgb, var(--accent2) 20%, transparent)",
+                    border: "1px solid var(--accent2)",
+                    color: "var(--accent2)",
+                  }}
+                >
+                  🔥 {dailyStreak.current}d
+                </span>
+              )}
               <button
                 type="button"
                 title="Abrir dica rumo ao Desafio do Dia"
@@ -1669,6 +1758,35 @@ export function App() {
                 {Math.round(camera.zoom * 100)}%
               </button>
             )}
+            {lastFusion && (() => {
+              const fa = itemInfo(currentSave, lastFusion.a);
+              const fb = itemInfo(currentSave, lastFusion.b);
+              const fr = itemInfo(currentSave, lastFusion.result);
+              return (
+                <button
+                  type="button"
+                  title="Ver detalhes da última fusão"
+                  aria-label="Última fusão"
+                  onClick={() => setDetailId(lastFusion.result)}
+                  className="chip flex h-9 max-w-[17rem] items-center gap-1.5 px-3 text-xs font-bold"
+                >
+                  <span style={{ color: "var(--dim)" }} className="hidden sm:inline">
+                    Última:
+                  </span>
+                  <span className="truncate">
+                    {fa.emoji} {lastFusion.directed ? "→" : "+"} {fb.emoji} = {fr.emoji} {fr.name}
+                  </span>
+                  {lastFusion.hasMirrorHint && (
+                    <span
+                      className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
+                      style={{ background: "var(--gold)", color: "#1c1200" }}
+                    >
+                      🔄 Inverter!
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
           </div>
 
           {/* Barra rápida do item selecionado */}
@@ -1832,7 +1950,7 @@ export function App() {
         )}
 
         {/* Cabeçalho da Coleção */}
-        <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-2">
+        <div className="collection-header-row flex items-center gap-1.5 px-3 pb-1.5 pt-2">
           <button
             type="button"
             className="collection-title-btn flex min-w-0 flex-1 items-center gap-2 text-left"
@@ -1861,6 +1979,7 @@ export function App() {
                 onChange={(e) => {
                   const val = e.target.value as SortMode;
                   setSortMode(val);
+                  setSortReverse(false);
                   if (val === "aleatorio") setRandomSeed((s) => s + 1);
                 }}
                 className="rounded-full px-2 py-1 text-xs font-bold outline-none"
@@ -1879,18 +1998,18 @@ export function App() {
 
               <button
                 type="button"
-                title={sortAsc ? "Ordem crescente" : "Ordem decrescente"}
+                title={sortDirectionMeta.title}
                 aria-label="Inverter direção da ordenação"
                 onClick={() => {
                   if (sortMode === "aleatorio") {
                     setRandomSeed((s) => s + 1);
                   } else {
-                    setSortAsc((v) => !v);
+                    setSortReverse((v) => !v);
                   }
                 }}
                 className="chip flex h-7 w-7 items-center justify-center text-xs font-extrabold"
               >
-                {sortMode === "aleatorio" ? "🎲" : sortAsc ? "↑" : "↓"}
+                {sortDirectionMeta.icon}
               </button>
             </div>
           )}
@@ -1915,10 +2034,10 @@ export function App() {
                     ref={searchInputRef}
                     type="search"
                     aria-label="Buscar na coleção"
-                    placeholder="Buscar item… (Ctrl+F)"
+                    placeholder="Buscar… (Ctrl+F)"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-full py-1.5 pl-3.5 pr-8 text-sm outline-none"
+                    className="w-full rounded-full py-1.5 pl-3 pr-7 text-[13px] outline-none"
                     style={{
                       background: "var(--surface2)",
                       color: "var(--text)",
@@ -1983,6 +2102,49 @@ export function App() {
                 >
                   {catFilter === "todos" ? "Cat." : categoryLabel(catFilter).slice(0, 6)}{" "}
                   {showCats ? "▴" : "▾"}
+                </button>
+              </div>
+
+              {/* Faixa rápida de categorias em 1 clique */}
+              <div className="no-scrollbar mt-1.5 flex items-center gap-1 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    { id: "todos", label: "Todos", emoji: "♾️" },
+                    { id: "brasil", label: "Brasil", emoji: "🇧🇷" },
+                    { id: "murim", label: "Murim", emoji: "🥋" },
+                    { id: "animais", label: "Animais", emoji: "🐾" },
+                    { id: "comida", label: "Comida", emoji: "🍽️" },
+                    { id: "natureza", label: "Natureza", emoji: "🌿" },
+                  ] as const
+                ).map((q) => {
+                  const act = catFilter === q.id;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => setCatFilter(act && q.id !== "todos" ? "todos" : q.id)}
+                      className="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold"
+                      style={{
+                        background: act ? "var(--accent)" : "var(--surface2)",
+                        color: act ? "var(--on-accent)" : "var(--dim)",
+                        border: act ? "1px solid var(--gold)" : "1px solid var(--border)",
+                      }}
+                    >
+                      {q.emoji} {q.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setShowCats((v) => !v)}
+                  className="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold"
+                  style={{
+                    background: showCats ? "var(--surface2)" : "transparent",
+                    color: showCats ? "var(--gold)" : "var(--dim)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  {showCats ? "Menos ▴" : "Todas ▾"}
                 </button>
               </div>
 
@@ -2185,6 +2347,8 @@ export function App() {
           hint={currentHint}
           hintMode={hintMode}
           dailyItem={daily.item}
+          revealFull={currentHintKey !== null && revealedHintKey === currentHintKey}
+          onRevealFull={() => setRevealedHintKey(currentHintKey)}
           onChangeMode={setHintMode}
           onPlacePair={(a, b, directed) => {
             const cam = cameraRef.current;

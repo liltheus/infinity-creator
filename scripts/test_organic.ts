@@ -6,9 +6,11 @@ import {
   CATALOG_SIZE,
   combine,
   computeAchievements,
+  computeDailyStreak,
   findSmartHint,
   freshSave,
   getDailyChallenge,
+  getDailyMinSteps,
   itemInfo,
   knownParents,
   migrateSave,
@@ -26,7 +28,7 @@ function findCatId(name: string): number {
 
 // 0) Validação global do catálogo v2.3 curado (10k, BFS efetivo 100%, teto sufixo/emoji, concordância, custos, 50 conquistas)
 validateCatalogV23();
-assert.equal(CATALOG_SIZE, 10000);
+assert.equal(CATALOG_SIZE, 10003);
 
 let save = freshSave();
 
@@ -38,11 +40,13 @@ const oceano = findCatId("Oceano");
 const r1a = combine(save, agua, fogo);
 assert.equal(r1a.noMatch, false);
 assert.equal(r1a.isDirected, true);
+assert.equal(r1a.hasUndiscoveredMirror, true, "Água→Fogo deve sinalizar Par Espelho disponível ao inverter!");
 assert.equal(itemInfo(r1a.save, r1a.resultId!).name, "Vapor");
 const r1b = combine(r1a.save, fogo, agua);
 assert.equal(r1b.noMatch, false);
 assert.equal(r1b.isDirected, true);
 assert.equal(r1b.isMirrorDiscovery, true, "Inverter Água->Fogo para Fogo->Água deve disparar Par Espelho!");
+assert.equal(r1b.hasUndiscoveredMirror, false, "Após descobrir o espelho, hasUndiscoveredMirror deve ser false!");
 assert.equal(itemInfo(r1b.save, r1b.resultId!).name, "Água Fervente");
 const ferventeParents = knownParents(r1b.save, r1b.resultId!);
 assert.ok(ferventeParents.some((p) => p.directed && p.a === fogo && p.b === agua));
@@ -251,4 +255,101 @@ assert.equal(legacyParents.length, 1);
 assert.equal(legacyParents[0]!.directed, false);
 console.log("PASS 8b: Migração save v1/v2 -> v2.3 OK!");
 
-console.log("\nTODOS OS TESTES DA V2.3 CURADA PASSARAM COM SUCESSO!");
+// 9) Curadoria potente v2.4: noMatch plausíveis eliminados, X+X, novos pares espelho, base limpa e Desafio filtrado
+const v24Pairs: [string, string][] = [
+  ["Tempestade", "Pântano"],
+  ["Coral", "Algas"],
+  ["Parede", "Parede"],
+  ["Raio", "Areia"],
+  ["Amazônia", "Chuva"],
+  ["Dragão", "Castelo"],
+  ["Qi", "Gelo"],
+  ["Rio", "Rio"],
+  ["Cidade", "Cidade"],
+  ["Humano", "Humano"],
+  ["Espada", "Espada"],
+  ["Cultivador", "Espada"],
+  ["Arroz", "Feijão"],
+];
+for (const [pa, pb] of v24Pairs) {
+  const ai = findCatId(pa);
+  const bi = findCatId(pb);
+  const res = combine(save, ai, bi);
+  assert.equal(res.noMatch, false, `Par v2.4 não pode retornar noMatch: ${pa} + ${pb}`);
+}
+// Novos pares espelho criativos v2.4
+const rAmz1 = combine(save, findCatId("Amazônia"), findCatId("Rio"));
+const rAmz2 = combine(rAmz1.save, findCatId("Rio"), findCatId("Amazônia"));
+assert.equal(rAmz1.isDirected, true);
+assert.equal(rAmz2.isDirected, true);
+assert.notEqual(rAmz1.resultId, rAmz2.resultId, "Amazônia ↔ Rio deve ser um Par Espelho!");
+assert.equal(rAmz2.isMirrorDiscovery, true);
+
+const rEsp1 = combine(rAmz2.save, findCatId("Espada"), findCatId("Raio"));
+const rEsp2 = combine(rEsp1.save, findCatId("Raio"), findCatId("Espada"));
+assert.notEqual(rEsp1.resultId, rEsp2.resultId, "Espada ↔ Raio deve ser um Par Espelho!");
+assert.equal(rEsp2.isMirrorDiscovery, true);
+
+// Água Fervente + Vento continua sendo noMatch honesto (para E2E Teste 4!)
+assert.equal(
+  combine(save, findCatId("Água Fervente"), findCatId("Vento")).noMatch,
+  true,
+  "Água Fervente + Vento deve permanecer noMatch honesto",
+);
+
+// Revisão de inglês na base 0..4999 (sem mudar índice!)
+assert.equal(itemInfo(save, 4259).name, "Sachê de Chá");
+assert.equal(itemInfo(save, 4803).name, "Super Cogumelo");
+assert.equal(itemInfo(save, 3504).name, "Jabba the Hutt");
+
+// Desafio do Dia filtrado contra itens pouco inspiradores
+const excludeRx = /^Refri\b|\bCítrico$|\bde Lava$|\bPunk\b/i;
+for (let d = 1; d <= 30; d++) {
+  const key = `2026-12-${String(d).padStart(2, "0")}`;
+  const ch = getDailyChallenge(key);
+  assert.ok(!excludeRx.test(ch.item.name), `Desafio ${key} não deve sortear item genérico: ${ch.item.name}`);
+}
+console.log("PASS 9: Curadoria v2.4 OK (13/13 noMatch resolvidos, novos espelhos, base limpa, 30/30 Desafios filtrados!)");
+
+// 10) Novos itens bônus append-only (10000..10002) + Streak & Passos Mínimos do Desafio do Dia
+const bbId = findCatId("Buraco Branco");
+const mnId = findCatId("Minato Namikaze");
+const gkId = findCatId("Goku");
+assert.equal(bbId, 10000);
+assert.equal(mnId, 10001);
+assert.equal(gkId, 10002);
+
+const bn = findCatId("Buraco Negro");
+const luz = findCatId("Luz");
+const rbb1 = combine(save, bn, luz);
+assert.equal(itemInfo(rbb1.save, rbb1.resultId!).name, "Buraco Branco");
+const rbb2 = combine(rbb1.save, luz, bn);
+assert.equal(itemInfo(rbb2.save, rbb2.resultId!).name, "Horizonte de Eventos");
+assert.equal(rbb2.isMirrorDiscovery, true);
+
+const naruto = findCatId("Naruto");
+const rmn1 = combine(rbb2.save, naruto, raio);
+assert.equal(itemInfo(rmn1.save, rmn1.resultId!).name, "Minato Namikaze");
+const rmn2 = combine(rmn1.save, raio, naruto);
+assert.equal(itemInfo(rmn2.save, rmn2.resultId!).name, "Rasengan");
+assert.equal(rmn2.isMirrorDiscovery, true);
+
+const espaco = findCatId("Espaço");
+const rgk1 = combine(rmn2.save, wukong, espaco);
+assert.equal(itemInfo(rgk1.save, rgk1.resultId!).name, "Goku");
+const rgk2 = combine(rgk1.save, gkId, raio);
+assert.equal(itemInfo(rgk2.save, rgk2.resultId!).name, "Super Saiyajin");
+const rgk3 = combine(rgk2.save, gkId, findCatId("Qi"));
+assert.equal(itemInfo(rgk3.save, rgk3.resultId!).name, "Kamehameha");
+
+const st1 = computeDailyStreak(["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"], "2026-12-20");
+assert.equal(st1.current, 4);
+assert.equal(st1.best, 4);
+const st2 = computeDailyStreak(["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-19"], "2026-12-20");
+assert.equal(st2.current, 1);
+assert.equal(st2.best, 3);
+const minSteps = getDailyMinSteps(freshSave(), daily.item.id as number);
+assert.ok(minSteps !== null && minSteps >= 1);
+console.log(`PASS 10: Bônus append-only (10000 Buraco Branco, 10001 Minato Namikaze, 10002 Goku) + Streak & MinSteps (${minSteps}p) OK!`);
+
+console.log("\nTODOS OS TESTES DA V2.4 FINAL (P1 + P2 + P3) PASSARAM COM SUCESSO!");

@@ -18,9 +18,9 @@ import {
 import { normStr } from "../src/organic.ts";
 
 export function validateCatalogV23(): void {
-  assert.equal(CATALOG_SIZE, 10000, `CATALOG_SIZE deve ser 10000, mas é ${CATALOG_SIZE}`);
-  assert.equal(ALL_ITEMS.length, 10000);
-  assert.equal(ITEMS_V23.length, 5000);
+  assert.equal(CATALOG_SIZE, 10003, `CATALOG_SIZE deve ser 10003, mas é ${CATALOG_SIZE}`);
+  assert.equal(ALL_ITEMS.length, 10003);
+  assert.equal(ITEMS_V23.length, 5003);
 
   // 1) Duplicatas, emojis quebrados, termos banidos e "Mega X" inventado
   const seenExact = new Map<string, number>();
@@ -231,7 +231,9 @@ export function validateCatalogV23(): void {
   assert.ok(cAnimal <= 8, `Animal deve ter custo <= 8, tem ${cAnimal}`);
   assert.ok(cTrib >= 7, `Tribulação Celestial deve ter custo >= 7, tem ${cTrib}`);
 
-  // 6) Exatamente 50 conquistas únicas
+  // 6) Exatamente 50 conquistas únicas + curadoria v2.4 (>= 340 direcionais)
+  const dirCount = DIRECTED_RECIPES_V23.length / 3;
+  assert.ok(dirCount >= 360, `Esperado >= 360 receitas direcionais na v2.4 final, encontrado ${dirCount}`);
   const achs = computeAchievements(freshSave());
   assert.equal(achs.length, 50, `Esperado 50 conquistas, encontrado ${achs.length}`);
   assert.equal(new Set(achs.map((a) => a.id)).size, 50, "IDs de conquistas devem ser únicos");
@@ -239,6 +241,6 @@ export function validateCatalogV23(): void {
   const maxSuf = [...sufFreq.entries()].sort((a, b) => b[1] - a[1])[0];
   const topEm = [...emFreq.entries()].sort((a, b) => b[1] - a[1])[0];
   console.log(
-    `VALIDATOR PASS: ${CATALOG_SIZE} itens | 0 dupes | 0 emojis quebrados | 0 termos banidos | 0 Mega X | 0 concordância | max sufixo="${maxSuf?.[0]}"(${maxSuf?.[1]}) | top emoji=${topEm?.[0]}(${topEm?.[1]}) | ⚙️=${gearCount} | 🌊=${emFreq.get("🌊") ?? 0} | BFS 100% | custos(Vida=${cVida}, Animal=${cAnimal}, Tribulação=${cTrib}) | ${achs.length} conquistas`,
+    `VALIDATOR PASS: ${CATALOG_SIZE} itens | 0 dupes | 0 emojis quebrados | 0 termos banidos | 0 Mega X | 0 concordância | max sufixo="${maxSuf?.[0]}"(${maxSuf?.[1]}) | top emoji=${topEm?.[0]}(${topEm?.[1]}) | ⚙️=${gearCount} | 🌊=${emFreq.get("🌊") ?? 0} | direcionais=${dirCount} | BFS 100% | custos(Vida=${cVida}, Animal=${cAnimal}, Tribulação=${cTrib}) | ${achs.length} conquistas`,
   );
 }

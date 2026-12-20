@@ -303,9 +303,22 @@ body {
   display: none;
 }
 
+.game-shell.is-landscape[data-drawer="closed"] .collection-header-row {
+  justify-content: center;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
 .game-shell.is-landscape .drawer-chevron {
   display: inline-block;
   transform: rotate(-90deg);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

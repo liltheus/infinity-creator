@@ -1,6 +1,6 @@
-// Motor do ∞ Infinity Creator ∞ v2.3: catálogo curado (10.000 itens),
+// Motor do ∞ Infinity Creator ∞ v2.4: catálogo curado (10.000 itens),
 // fusão direcional (A -> B ≠ B -> A), multi-categorias, Ramo Murim & Cultivo,
-// dicas inteligentes (Geral / Brasil / Desafio do Dia) e 50 conquistas.
+// curadoria potente & criativa (500+ pontes, 361 direcionais, X+X e Desafio filtrado) e 50 conquistas.
 // Created by Mlos
 import { ITEMS, RECIPES } from "./catalog";
 import {
@@ -311,6 +311,7 @@ export interface CombineResult {
   fromOrganic: boolean;
   isDirected: boolean;
   isMirrorDiscovery: boolean;
+  hasUndiscoveredMirror: boolean;
   noMatch: boolean;
 }
 
@@ -385,6 +386,7 @@ export function combine(
         fromOrganic: false,
         isDirected: false,
         isMirrorDiscovery: false,
+        hasUndiscoveredMirror: false,
         noMatch: true,
       };
     }
@@ -430,6 +432,21 @@ export function combine(
   }
 
   const isNew = !save.discovered.includes(resultId);
+  // Detecta se inverter a ordem (targetId -> draggedId) gera um resultado diferente ainda não testado!
+  let hasUndiscoveredMirror = false;
+  if (
+    draggedId !== targetId &&
+    !isMirrorDiscovery &&
+    !prevMirrors.includes(symKey) &&
+    typeof draggedId === "number" &&
+    typeof targetId === "number" &&
+    save.tried[revKey] === undefined
+  ) {
+    const revHit = directedRecipeMap.get(revKey) ?? recipeMap.get(symKey);
+    if (revHit !== undefined && revHit !== resultId) {
+      hasUndiscoveredMirror = true;
+    }
+  }
   const next: SaveData = {
     ...save,
     generated,
@@ -448,6 +465,7 @@ export function combine(
     fromOrganic,
     isDirected,
     isMirrorDiscovery,
+    hasUndiscoveredMirror,
     noMatch: false,
   };
 }
@@ -773,14 +791,17 @@ export function findSmartHint(
 // ---------- Desafio Diário 100% Offline (determinístico pela data) ----------
 
 let _dailyPool: number[] | null = null;
+const DAILY_EXCLUDE_RX = /^Refri\b|\bCítrico$|\bde Lava$|\bPunk\b/i;
 function getDailyPool(): number[] {
   if (!_dailyPool) {
     _dailyPool = [];
     for (let i = 0; i < ALL_ITEMS.length; i++) {
       const row = ALL_ITEMS[i];
       if (!row) continue;
-      const cost = row[3];
-      if (cost >= 4 && cost <= 8) _dailyPool.push(i);
+      const [name, , , cost] = row;
+      if (cost >= 4 && cost <= 8 && !DAILY_EXCLUDE_RX.test(name)) {
+        _dailyPool.push(i);
+      }
     }
   }
   return _dailyPool;
@@ -805,6 +826,56 @@ export function getDailyChallenge(
   }
   const idx = pool[(h >>> 0) % pool.length] ?? 12;
   return { date: dateKey, item: catalogItem(idx) };
+}
+
+function dateKeyToDayNum(key: string): number {
+  const [y, m, d] = key.split("-").map(Number);
+  if (!y || !m || !d) return NaN;
+  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+}
+
+/** Calcula sequência atual e recorde do Desafio do Dia (100% offline, sem números falsos!). */
+export function computeDailyStreak(
+  dailyDone: string[] | undefined,
+  todayKey = todayDateKey(),
+): { current: number; best: number } {
+  if (!dailyDone || dailyDone.length === 0) return { current: 0, best: 0 };
+  const days = [...new Set(dailyDone.map(dateKeyToDayNum).filter((n) => Number.isFinite(n)))].sort(
+    (a, b) => a - b,
+  );
+  if (days.length === 0) return { current: 0, best: 0 };
+
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < days.length; i++) {
+    if (days[i]! === days[i - 1]! + 1) {
+      run++;
+      if (run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+
+  const todayNum = dateKeyToDayNum(todayKey);
+  const lastDay = days[days.length - 1]!;
+  if (!Number.isFinite(todayNum) || lastDay < todayNum - 1) {
+    return { current: 0, best };
+  }
+
+  // Conta dias consecutivos terminando no último dia válido (hoje ou ontem)
+  let current = 1;
+  for (let i = days.length - 1; i > 0; i--) {
+    if (days[i]! === days[i - 1]! + 1) current++;
+    else break;
+  }
+  return { current, best };
+}
+
+/** Calcula passos mínimos exatos via BFS do estado atual até o alvo do Desafio do Dia. */
+export function getDailyMinSteps(save: SaveData, dailyTargetId: number): number | null {
+  if (save.discovered.includes(dailyTargetId)) return 0;
+  const h = findSmartHint(save, "daily", dailyTargetId);
+  return h?.stepsToTarget ?? null;
 }
 
 // ---------- 50 Conquistas agrupadas ----------

@@ -4,6 +4,36 @@
 
 Histórico de desenvolvimento, tudo em 18/12/2026, a partir do hábito de jogar Infinite Craft e da ideia de ter uma versão própria, em português, com ramo Brasil.
 
+## v2.4 Final — Curadoria Potente + Blocos P1 (UI), P2 (UX) e P3 (3 itens bônus append-only)
+
+- **Regra inviolável de compatibilidade:** índices `0..9999` 100% preservados; 3 novos itens pedidos pelo Matheus entraram em *append-only* nos IDs `10000..10002` (**`10.003`** itens totais, saves v1/v2/v2.2/v2.3 intactos).
+- **Bloco P3 — 3 novos itens bônus + pares espelho:**
+  - **`⚪ Buraco Branco (10000, cost 6)`:** `Buraco Negro → Luz = Buraco Branco` | `Luz → Buraco Negro = Horizonte de Eventos` (+ `Buraco Negro + Espelho/Tempo`).
+  - **`⚡ Minato Namikaze (10001, cost 7)`:** `Naruto → Raio = Minato Namikaze` | `Raio → Naruto = Rasengan` (+ `Naruto + Tempo`, `Rasengan + Raio`, `Ninja + Relâmpago Divino`).
+  - **`🥋 Goku (10002, cost 7)`:** `Sun Wukong → Estrela = Goku` | `Estrela → Sun Wukong = Dragon Ball` (+ `Sun Wukong + Espaço`, `Dragon Ball + Guerreiro/Nuvem Kinto`, `Kamehameha + Humano`, `Goku + Raio = Super Saiyajin`, `Goku + Qi = Kamehameha`).
+- **Bloco P2 — UX rápido:**
+  - **Pílula `Última:`** clicável na barra inferior do canvas (`Última: A →/+ B = C`, abre detalhes do item resultante e mostra badge `🔄 Inverter!` quando existe par espelho inédito).
+  - **Aviso de Par Espelho disponível:** `combine()` retorna `hasUndiscoveredMirror` e o toast avisa `· 🔄 Dica: tente inverter a ordem!`.
+  - **Streak & Passos Mínimos no Desafio do Dia (100% offline):** `computeDailyStreak` (`🔥 Xd` com recorde no tooltip) e `getDailyMinSteps` (BFS exato do estado atual até o alvo).
+- **Bloco P1 — 6 bugs reais de UI corrigidos + faixa rápida de categorias:**
+  - Placeholder curto `"Buscar… (Ctrl+F)"` sem cortar na sidebar de `340px`.
+  - Botão `Abrir coleção` centralizado em `data-drawer="closed"` (zero corte na borda direita).
+  - Seta de ordenação coerente por modo (`sortReverse` + `sortDirectionMeta`: `Nome` padrão `A → Z ↑`, `Recentes` padrão `↓`, `Tamanho`/`Emoji` `↑`, reseta ao trocar o modo).
+  - `"Revelar 2º item"` na Dica Inteligente agora persiste ao fechar/reabrir o modal enquanto for a mesma dica (`revealedHintKey`).
+  - Alto contraste nas Configurações: `✓`, `aria-pressed`, borda e halo dourado nos controles selecionados (e `✓` no tema ativo).
+  - Conquistas separando **Em andamento** (ordenadas por maior `%` de progresso) vs **🏆 Desbloqueadas**, com filtro rápido `Todas / Em andamento / Desbloqueadas`.
+  - Faixa horizontal de categorias em 1 clique (`Todos`, `Brasil`, `Murim`, `Animais`, `Comida`, `Natureza` + `Todas ▾`).
+- **Módulo `scripts/curated_recipes_v24.mjs`:**
+  - **30 `INGREDIENT_ALIASES`** resolvendo todos os **133 ingredientes ausentes** nos 17 módulos lexicais (`stillMissing: 0`!).
+  - **515 receitas simétricas artesanais** (`CREATIVE_SYM_V24`), incluindo pontes resgatando folhas icônicas — `leafNew`: `3.842` → **`3.757`**, `multiInNew (inDeg ≥ 2)`: `15` → **`138`**.
+  - **30 novas evoluções naturais `X + X`** (`SELF_MERGE_V24`, sincronizadas com `SELF_MERGE_BRIDGE` em `src/organic.ts`, zero `"Mega X"` inventado).
+  - **5 `DIR_TRIPLES` corrigidos** + **193 novas triplas direcionais** (`174` → **`367`** triplas direcionais `A → B ≠ B → A`!).
+- **Alocador topológico lexical:** **0 fallbacks de domínio**, **0 fallbacks aleatórios**, **0 ciclos desconectados** (`4.453` receitas diretas + `540` fallbacks lexicais).
+- **Motor orgânico (`src/organic.ts`):** +`32` novas `ORGANIC_RULES`, traços expandidos e easter eggs diretos (incluindo *Buraco Branco*, *Minato Namikaze* e *Goku*).
+- **Revisão da base `0..4999`:** 19 traduções/nomes limpos (`4259: Sachê de Chá`, `4803: Super Cogumelo`, `3504: Jabba the Hutt`, `3304: Peixe com Fritas`, etc.).
+- **Multi-categorias (`1.033` → `1.068`)**, **Desafio do Dia curado** (`dailyPool`: `8.949` itens) e **7/7 E2E Playwright PASS**!
+- **Build único `dist/index.html`:** `1.455,89 kB` (`470,01 kB` gzip / `1.455.886` bytes).
+
 ## v2.3 — 10.000 itens curados, fusão direcional, Murim & Cultivo, 50 conquistas e E2E Playwright
 
 - **Catálogo dobrado e curado (5.000 → 10.000 itens exatos, zero matriz cartesiana):** 17 módulos lexicais curados em `scripts/lexicon_v23/*.mjs`, preservando os índices `0..4999` (append-only) para total compatibilidade com saves v1/v2. Sufixo máximo em `ITEMS_V23`: `"de Jade"` (15); zero erros de concordância de gênero; zero `"Mega X"` não canônico.

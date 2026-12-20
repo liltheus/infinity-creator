@@ -62,12 +62,12 @@ try {
 
   // ---- TESTE 1: Carga inicial ----
   const headerText = await page.locator("header").innerText();
-  assert.ok(headerText.includes("4 / 10.000"), `Header deveria mostrar 4 / 10.000, mostrou: ${headerText}`);
+  assert.ok(headerText.includes("4 / 10.003"), `Header deveria mostrar 4 / 10.003, mostrou: ${headerText}`);
   assert.ok(headerText.includes("0/50"), `Header deveria mostrar 0/50, mostrou: ${headerText}`);
   for (const lbl of ["💧 Água", "🔥 Fogo", "🌬️ Vento", "🌍 Terra"]) {
     assert.equal(await boardChip(lbl).isVisible(), true, `Chip inicial '${lbl}' deveria estar visível`);
   }
-  console.log("E2E PASS 1: Carga inicial (4 / 10.000, 0/50, 4 chips básicos)");
+  console.log("E2E PASS 1: Carga inicial (4 / 10.003, 0/50, 4 chips básicos)");
 
   // ---- TESTE 2 & 3: Micro-badge A → B + Fusão direcional + Par Espelho ----
   let sawBadge = false;
@@ -80,8 +80,8 @@ try {
   assert.equal(sawBadge, true, "Micro-badge direcional '💧 → 🔥' deve aparecer durante o hover de arraste!");
   await page.waitForTimeout(250);
   const hAfter1 = await page.locator("header").innerText();
-  assert.ok(hAfter1.includes("5 / 10.000"), `Após Água→Fogo=Vapor, esperado 5 / 10.000, viu: ${hAfter1}`);
-  console.log("E2E PASS 2: Micro-badge '💧 → 🔥' visível & Água → Fogo = Vapor (5 / 10.000)");
+  assert.ok(hAfter1.includes("5 / 10.003"), `Após Água→Fogo=Vapor, esperado 5 / 10.003, viu: ${hAfter1}`);
+  console.log("E2E PASS 2: Micro-badge '💧 → 🔥' visível & Água → Fogo = Vapor (5 / 10.003)");
 
   // Recoloca Água e Fogo da coleção (clique simples coloca no canvas com repulsão)
   await collectionBtn("Água").click();
@@ -95,11 +95,14 @@ try {
   await page.mouse.click(bBox.x + 80, bBox.y + 80);
   await page.waitForTimeout(100);
 
+  // Aguarda o timer da conquista Primeira Faísca (900ms) do merge 1 passar antes do Par Espelho
+  await page.waitForTimeout(1000);
+
   // Arrasta Fogo SOBRE Água -> Água Fervente (Par Espelho!)
   await dragChipTo(page, boardChip("🔥 Fogo"), boardChip("💧 Água"));
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(200);
   const hAfter2 = await page.locator("header").innerText();
-  assert.ok(hAfter2.includes("6 / 10.000"), `Após Fogo→Água=Água Fervente, esperado 6 / 10.000, viu: ${hAfter2}`);
+  assert.ok(hAfter2.includes("6 / 10.003"), `Após Fogo→Água=Água Fervente, esperado 6 / 10.003, viu: ${hAfter2}`);
   const toast2 = await page.locator('[role="status"]').innerText();
   assert.ok(toast2.includes("Par Espelho"), `Esperado toast de Par Espelho, viu: ${toast2}`);
   console.log(`E2E PASS 3: Fusão direcional espelho OK (${toast2})`);
@@ -160,10 +163,55 @@ try {
   await page.waitForTimeout(100);
   const murimCards = await achDialog.locator('text="Primeiro Passo no Murim"').isVisible();
   assert.equal(murimCards, true, "Aba Murim deve filtrar conquistas de Murim");
-  console.log(`E2E PASS 6: Dica do Desafio + ${achTitle} + filtro aba Murim OK`);
+  assert.equal(await achDialog.getByRole("button", { name: /Em andamento/i }).isVisible(), true);
+  assert.equal(await achDialog.getByRole("button", { name: /Desbloqueadas/i }).isVisible(), true);
+  await achDialog.locator('button[aria-label="Fechar conquistas"]').click();
+  await page.waitForTimeout(150);
+  console.log(`E2E PASS 6: Dica do Desafio + ${achTitle} + filtros Em andamento/Desbloqueadas + aba Murim OK`);
+
+  // ---- TESTE 7: Fixes P1/P2 (Última fusão, persistência Revelar 2º item, Abrir coleção sem corte, busca/ordenação) ----
+  const lastBtn = board.locator('button[aria-label="Última fusão"]');
+  assert.equal(await lastBtn.isVisible(), true, "Pílula 'Última fusão' deve estar visível após fusões");
+  await lastBtn.click();
+  await page.waitForSelector('[role="dialog"][aria-label^="Detalhes de "]');
+  await page.locator('button[aria-label="Fechar detalhes"]').click();
+  await page.waitForTimeout(120);
+
+  // Persistência de "Revelar 2º item" ao fechar e reabrir a dica
+  await page.locator('button[aria-label="Dica para o desafio do dia"]').click();
+  await page.waitForSelector('[role="dialog"][aria-label="Dica inteligente"]');
+  await page.locator('[role="dialog"][aria-label="Dica inteligente"]').getByRole("button", { name: /Revelar 2º item/i }).click();
+  await page.waitForTimeout(100);
+  await page.locator('button[aria-label="Fechar dica"]').click();
+  await page.waitForTimeout(100);
+  await page.locator('button[aria-label="Dica para o desafio do dia"]').click();
+  await page.waitForSelector('[role="dialog"][aria-label="Dica inteligente"]');
+  const placeBtn = page.locator('[role="dialog"][aria-label="Dica inteligente"]').getByRole("button", { name: /Colocar os dois na área/i });
+  assert.equal(await placeBtn.isVisible(), true, "'Revelar 2º item' deve persistir após fechar e reabrir o modal!");
+  await page.locator('button[aria-label="Fechar dica"]').click();
+  await page.waitForTimeout(120);
+
+  // Verifica direção de ordenação coerente (Nome -> A → Z = ↑) e placeholder curto
+  const searchPh = await page.locator('input[aria-label="Buscar na coleção"]').getAttribute("placeholder");
+  assert.equal(searchPh, "Buscar… (Ctrl+F)");
+  await page.locator('select[aria-label="Ordenar coleção"]').selectOption("nome");
+  await page.waitForTimeout(80);
+  const sortTitle = await page.locator('button[aria-label="Inverter direção da ordenação"]').getAttribute("title");
+  assert.ok(sortTitle && sortTitle.includes("A → Z"), `Ordenação Nome padrão deve indicar A → Z, viu: ${sortTitle}`);
+
+  // Botão de reabrir coleção recolhida 100% dentro do viewport (sem corte na borda direita!)
+  await page.locator('button[aria-label="Recolher coleção"]').click();
+  await page.waitForTimeout(150);
+  const reopenBtn = page.locator('button[aria-label="Abrir coleção"]');
+  const rb = await reopenBtn.boundingBox();
+  assert.ok(rb && rb.x >= 0 && rb.x + rb.width <= 1440, `Botão 'Abrir coleção' cortado: ${JSON.stringify(rb)}`);
+  await reopenBtn.click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('button[aria-label="Recolher coleção"]').isVisible(), true);
+  console.log(`E2E PASS 7: Última fusão + Revelar persistente + placeholder/ordenação + Abrir coleção (x=${rb.x.toFixed(1)}, w=${rb.width.toFixed(1)}) OK`);
 
   assert.equal(consoleErrors.length, 0, `Erros de runtime no console: ${consoleErrors.join(" | ")}`);
-  console.log("\nTODOS OS 6 TESTES E2E DE UI PASSARAM COM SUCESSO!");
+  console.log("\nTODOS OS 7 TESTES E2E DE UI PASSARAM COM SUCESSO!");
 } finally {
   await browser.close();
 }

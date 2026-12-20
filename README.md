@@ -1,10 +1,19 @@
-# ∞ Infinity Creator ∞ v2.3
+# ∞ Infinity Creator ∞ v2.4
 
 *Created by Mlos*
 
 Jogo de combinar elementos em português, 100% offline, jogável direto no navegador (PC e celular) e compilado em um único `index.html` autossuficiente.
 
-## Novidades da v2.3 (curada e validada E2E)
+## Novidades da v2.4 Final (Curadoria Potente + Blocos P1, P2 e P3)
+
+- **10.003 itens (IDs `0..9999` 100% preservados + 3 novos append-only):** *Buraco Branco (`10000`)*, *Minato Namikaze (`10001`)* e *Goku (`10002`)* — compatibilidade total com saves v1, v2, v2.2 e v2.3.
+- **367 fusões direcionais (`A → B ≠ B → A`):** mais que o dobro da v2.3 (`174` → `367`), com aviso sutil de *Par Espelho disponível ao inverter*.
+- **515 receitas simétricas artesanais + 30 evoluções naturais `X + X`:** resolve `noMatch` plausíveis (`Tempestade+Pântano`, `Coral+Algas`, `Parede+Parede`, `Raio+Areia`, `Amazônia+Chuva`, `Dragão+Castelo`, `Qi+Gelo`, `Rio+Rio`, `Cidade+Cidade`, `Humano+Humano`, `Espada+Espada`) e eleva `multiInNew` de `15` → `138`.
+- **UX rápido & 6 bugs de UI corrigidos:** pílula clicável *Última fusão*, streak pessoal (`🔥 Xd`) + passos mínimos no Desafio do Dia (100% offline), faixa rápida de categorias em 1 clique, placeholder `"Buscar… (Ctrl+F)"`, botão *Abrir coleção* centralizado sem corte, seta de ordenação coerente por modo, `"Revelar 2º item"` persistente, alto contraste nas Configurações e Conquistas separando *Em andamento* vs *Desbloqueadas*.
+- **0 fallbacks de domínio e 0 fallbacks aleatórios:** 30 `INGREDIENT_ALIASES` resolvem todos os 133 ingredientes ausentes dos módulos lexicais (`4.453` diretas + `540` lexicais).
+- **Build único `dist/index.html`:** `1.455,89 kB` (`470,01 kB` gzip / `1.455.886` bytes).
+
+## Base da v2.3 (mantida e aprimorada)
 
 - **Catálogo dobrado e curado (5.000 → 10.000 itens exatos, zero matriz cartesiana):** 17 módulos lexicais curados em `scripts/lexicon_v23/*.mjs`, preservando os IDs `0..4999` (*append-only*) para total compatibilidade com saves v1/v2. Sufixo máximo `"de Jade"` (15), zero erros de concordância de gênero e zero `"Mega X"` não canônico.
 - **Alocador topológico 100% semântico:** `4.386` receitas primárias diretas + `608` fallbacks semânticos de domínio — **0 fallbacks aleatórios** e **0 ciclos desconectados**.
@@ -32,6 +41,6 @@ npm run test:e2e     # roda 6 testes E2E reais no Chrome/Edge (drag, A→B, Par 
 ## Créditos e Licença
 
 - Catálogo base adaptado do dataset comunitário [InfiniteCraftWiki](https://github.com/expitau/InfiniteCraftWiki) (MIT), inspirado no *Infinite Craft* de Neal Agarwal.
-- Expansão v2.3 curada, Ramo Brasil, Ramo Murim & Cultivo, fusão direcional, motor orgânico, interface, testes e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
+- Expansão v2.3/v2.4 curada, Ramo Brasil, Ramo Murim & Cultivo, fusão direcional, motor orgânico, interface, testes e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
 
 *Created by Mlos*
