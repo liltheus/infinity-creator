@@ -1,8 +1,21 @@
-# Changelog — ∞ Infinity Creator ∞
+﻿# Changelog — ∞ Infinity Creator ∞
 
 *Created by Mlos*
 
 Histórico de desenvolvimento, tudo em 18/12/2026, a partir do hábito de jogar Infinite Craft e da ideia de ter uma versão própria, em português, com ramo Brasil.
+
+## v2.3 — 10.000 itens curados, fusão direcional, Murim & Cultivo, 50 conquistas e E2E Playwright
+
+- **Catálogo dobrado e curado (5.000 → 10.000 itens exatos, zero matriz cartesiana):** 17 módulos lexicais curados em `scripts/lexicon_v23/*.mjs`, preservando os índices `0..4999` (append-only) para total compatibilidade com saves v1/v2. Sufixo máximo em `ITEMS_V23`: `"de Jade"` (15); zero erros de concordância de gênero; zero `"Mega X"` não canônico.
+- **Alocador topológico 100% semântico (`scripts/generate_expansion_v23.mjs`):** **0 fallbacks aleatórios** e **0 ciclos desconectados** — `4.386` receitas primárias diretas + `608` fallbacks semânticos usando exclusivamente âncoras reais de domínio.
+- **Revisão cirúrgica da base `0..4999` (sem mudar índice):** `1843` separado em `🌾 Lavrador` (`cidade`) enquanto o novo **`🧘 Cultivador`** nasceu nativamente em **`murim`**; mais ~30 correções de tradução/emoji na base (`Lama 🟤`, `Encontro Romântico`, `Vidraça 🪟`, `Chip 💾`, `Minério ⛏️`, `Prometeu 🔥`, `Moisés 📜`, `Ácido 🧪`, `Célula 🦠`, `Metal 🔩`, `Cão Terra-Nova 🐕`, `Sonda Rover 🤖`, `Flor de Dente-de-Leão`, `Rum de Barbados`, etc.).
+- **Limpeza de emojis:** zero `U+1F32B` / `U+1F6D0`; `⚙️` caiu de `358` → **`2`** em todo o catálogo de 10.000 itens; top emoji agora é `🌋` (`115`), `🌊` = `86`.
+- **🥋 Novo Ramo Murim & Cultivo (`364` primários + multi-categorias)** e **🇧🇷 Ramo Brasil expandido (`901` primários + multi-categorias)**.
+- **➡️ Fusão direcional (`A → B ≠ B → A`, `174` triplas direcionais):** inclui `Água ↔ Fogo`, `Fogo ↔ Oceano` (*Vulcão Submarino / Ilha Vulcânica*), `Sun Wukong ↔ Dragão` (*Rei Dragão dos Mares / Armadura Dourada*), `Dragão ↔ Yin Yang` (*Dragão do Equilíbrio / Harmonia Dracônica*), `Dragão ↔ Tempestade` (*Dragão da Tempestade / Trovão do Dragão*), `Sun Wukong ↔ Tempestade` (*Nuvem Voadora / Tribulação Celestial*), `Dragão ↔ Lago Sagrado`, `Yin ↔ Yang`, `Pedra ↔ Árvore`. Micro-badge `A → B` ao pairar e toast `🔄 Par Espelho!`.
+- **Custos exatos via Dijkstra no grafo efetivo (`CLEANUP_OVERRIDES.cost`):** `Vida = 5`, `Animal = 6` *(antes 12)*, `Cobra = 4`, `Peixe = 4`, `Abelha = 4`, `Cachorro = 6`, `Gato = 6`, `Cultivador = 8`, `Tribulação Celestial = 8` *(antes 5)*; pool do Desafio do Dia (`cost 4..8`) = `8.925` itens.
+- **🏆 50 conquistas únicas** em 6 abas (`Escala`, `Brasil`, `Murim`, `Direcional`, `Temas`, `Maestria`) e **🎯 Dica Inteligente em 3 modos** (`Geral`, `🇧🇷 Brasil`, `🎯 Desafio do Dia` com BFS exato e botão `💡 Dica` no banner).
+- **Playtest fixes + E2E Playwright:** bounce real no `noMatch` (Fix #1 anti-empilhamento, testado com `135,6px` de separação no Chrome headless!), `scripts/test_e2e_ui.mjs` (`npm run test:e2e`) cobrindo os 6 fluxos de UI.
+- **Build único `dist/index.html`:** `1.428,91 kB` (`461,64 kB` gzip).
 
 ## v2.2 — dica Brasil em 2 passos e rota da Nárnia
 
@@ -43,3 +56,4 @@ Reescrita a partir do código original da v1, após análise comparativa com o j
 - Publicada no GitHub Pages em 18/12/2026. Código original preservado em `v1-src-original/`.
 
 *Created by Mlos*
+

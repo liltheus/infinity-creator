@@ -1,7 +1,15 @@
-// Motor do ∞ Infinity Creator ∞ v2: catálogo curado (5.000 itens / 42.992 receitas),
-// fusões orgânicas semânticas, dicas inteligentes, desafio diário e conquistas.
+// Motor do ∞ Infinity Creator ∞ v2.3: catálogo curado (10.000 itens),
+// fusão direcional (A -> B ≠ B -> A), multi-categorias, Ramo Murim & Cultivo,
+// dicas inteligentes (Geral / Brasil / Desafio do Dia) e 50 conquistas.
 // Created by Mlos
 import { ITEMS, RECIPES } from "./catalog";
+import {
+  CLEANUP_OVERRIDES,
+  DIRECTED_RECIPES_V23,
+  EXTRA_CATS_V23,
+  ITEMS_V23,
+  SYMMETRIC_RECIPES_V23,
+} from "./expansion_v23";
 import { normStr, resolveOrganicFusion } from "./organic";
 
 export const CATEGORIES = [
@@ -14,6 +22,7 @@ export const CATEGORIES = [
   { id: "tecnologia", label: "Tecnologia", emoji: "🤖" },
   { id: "espaco", label: "Espaço", emoji: "🚀" },
   { id: "sobrenatural", label: "Sobrenatural", emoji: "🔮" },
+  { id: "murim", label: "Murim & Cultivo", emoji: "🥋" },
   { id: "cultura-pop", label: "Cultura pop", emoji: "🎬" },
   { id: "abstratos", label: "Abstratos", emoji: "💭" },
   { id: "brasil", label: "Brasil", emoji: "🇧🇷" },
@@ -30,64 +39,114 @@ export interface ItemInfo {
   name: string;
   emoji: string;
   cat: string;
+  cats: string[];
   cost: number;
   generated: boolean;
 }
 
-export const CATALOG_SIZE = ITEMS.length;
+// Catálogo unificado de 10.000 itens (índices 0..4999 preservados para saves v1/v2!)
+export const ALL_ITEMS: [string, string, string, number][] = [
+  ...ITEMS.map((row, idx): [string, string, string, number] => {
+    const ov = CLEANUP_OVERRIDES[idx];
+    if (!ov) return row;
+    return [
+      ov.name ?? row[0],
+      ov.emoji ?? row[1],
+      ov.cat ?? row[2],
+      ov.cost ?? row[3],
+    ];
+  }),
+  ...ITEMS_V23,
+];
+
+export const CATALOG_SIZE = ALL_ITEMS.length;
 export const BASICS: ItemId[] = [0, 1, 2, 3];
 
-// Overrides visuais para emojis confusos do dataset original (v2.1)
-const EMOJI_OVERRIDES: Record<number, string> = {
-  12: "♨️",  // Vapor (diferencia de Fumaça 💨)
-  16: "🌫️", // Cinza (não confunde mais com Lava/Vulcão 🌋)
-  943: "🌳", // Amazônia (era caixa de entrega 📦 herdada de "Amazon"!)
-};
+// Mapa auxiliar de multi-categorias
+function itemCats(index: number, primary: string): string[] {
+  const extra = EXTRA_CATS_V23[index];
+  if (!extra || extra.length === 0) return [primary];
+  const out = [primary];
+  for (const c of extra) {
+    if (!out.includes(c)) out.push(c);
+  }
+  return out;
+}
 
 // Overrides curados de receitas incoerentes ou rotas essenciais (chave numérica menor|maior)
 const RECIPE_OVERRIDES: Record<string, number> = {
-  "24|30": 3619,   // Pedra + Árvore -> 🪓 Machado (era Rocha!)
-  "30|3619": 117,  // Árvore + Machado -> 🌲 Madeira
+  "24|30": 3619, // Pedra + Árvore -> 🪓 Machado (era Rocha!)
+  "30|3619": 117, // Árvore + Machado -> 🌲 Madeira
 };
 
 export function catalogItem(index: number): ItemInfo {
-  const row = ITEMS[index] ?? ["Mistério", "✨", "abstratos", 99];
+  const row = ALL_ITEMS[index] ?? ["Mistério", "✨", "abstratos", 99];
   return {
     id: index,
     name: row[0],
-    emoji: EMOJI_OVERRIDES[index] ?? row[1],
+    emoji: row[1],
     cat: row[2],
+    cats: itemCats(index, row[2]),
     cost: row[3],
     generated: false,
   };
 }
 
-// Mapa par -> resultado (42.992 receitas do catálogo + overrides v2.1)
+// ---------- Mapas de receitas: simétricas (a|b) e direcionais (a>b) ----------
+
 const recipeMap = new Map<string, number>();
+const directedRecipeMap = new Map<string, number>();
 const usageCount = new Map<number, number>();
+
+function bumpUsage(a: number, b: number) {
+  usageCount.set(a, (usageCount.get(a) ?? 0) + 1);
+  if (b !== a) usageCount.set(b, (usageCount.get(b) ?? 0) + 1);
+}
+
+// 1) Receitas base (42.992 triplas)
 for (let i = 0; i + 2 < RECIPES.length; i += 3) {
   const a = RECIPES[i] ?? 0;
   const b = RECIPES[i + 1] ?? 0;
   const c = RECIPES[i + 2] ?? 0;
   const k = a <= b ? `${a}|${b}` : `${b}|${a}`;
   recipeMap.set(k, RECIPE_OVERRIDES[k] ?? c);
-  usageCount.set(a, (usageCount.get(a) ?? 0) + 1);
-  if (b !== a) usageCount.set(b, (usageCount.get(b) ?? 0) + 1);
+  bumpUsage(a, b);
 }
+
+// 2) Overrides v2.1
 for (const [k, res] of Object.entries(RECIPE_OVERRIDES)) {
   if (!recipeMap.has(k)) {
     recipeMap.set(k, res);
     const [sa, sb] = k.split("|");
-    const a = Number(sa);
-    const b = Number(sb);
-    usageCount.set(a, (usageCount.get(a) ?? 0) + 1);
-    if (b !== a) usageCount.set(b, (usageCount.get(b) ?? 0) + 1);
+    bumpUsage(Number(sa), Number(sb));
   }
 }
-export const RECIPE_COUNT = recipeMap.size;
 
-// IMPORTANTE (fix v2.1): quando ambos são IDs numéricos do catálogo, ordenar NUMERICAMENTE
-// para bater 100% com recipeMap (evita bug "249|7" != "7|249" e "12|2" != "2|12"!)
+// 3) Receitas simétricas da expansão v2.3 (prioridade sobre o dataset antigo para corrigir Vida/Animais!)
+for (let i = 0; i + 2 < SYMMETRIC_RECIPES_V23.length; i += 3) {
+  const a = SYMMETRIC_RECIPES_V23[i] ?? 0;
+  const b = SYMMETRIC_RECIPES_V23[i + 1] ?? 0;
+  const c = SYMMETRIC_RECIPES_V23[i + 2] ?? 0;
+  const k = a <= b ? `${a}|${b}` : `${b}|${a}`;
+  if (!recipeMap.has(k)) bumpUsage(a, b);
+  recipeMap.set(k, c);
+}
+
+// 4) Receitas direcionais v2.3 (A -> B != B -> A)
+for (let i = 0; i + 2 < DIRECTED_RECIPES_V23.length; i += 3) {
+  const dragged = DIRECTED_RECIPES_V23[i] ?? 0;
+  const target = DIRECTED_RECIPES_V23[i + 1] ?? 0;
+  const result = DIRECTED_RECIPES_V23[i + 2] ?? 0;
+  const dk = `${dragged}>${target}`;
+  if (!directedRecipeMap.has(dk)) bumpUsage(dragged, target);
+  directedRecipeMap.set(dk, result);
+}
+
+export const SYMMETRIC_RECIPE_COUNT = recipeMap.size;
+export const DIRECTED_RECIPE_COUNT = directedRecipeMap.size;
+export const RECIPE_COUNT = recipeMap.size + directedRecipeMap.size;
+
+// IMPORTANTE (fix v2.1): ordenação NUMÉRICA para IDs do catálogo
 export function pairKey(a: ItemId, b: ItemId): string {
   if (typeof a === "number" && typeof b === "number") {
     return a <= b ? `${a}|${b}` : `${b}|${a}`;
@@ -95,6 +154,10 @@ export function pairKey(a: ItemId, b: ItemId): string {
   const sa = String(a);
   const sb = String(b);
   return sa <= sb ? `${sa}|${sb}` : `${sb}|${sa}`;
+}
+
+export function directedKey(dragged: ItemId, target: ItemId): string {
+  return `${dragged}>${target}`;
 }
 
 export interface GeneratedItem {
@@ -106,7 +169,7 @@ export interface GeneratedItem {
 export interface BoardChip {
   uid: string;
   id: ItemId;
-  x: number; // Coordenadas em pixels de mundo (v2); v1 usava 0..1 e é migrado automaticamente
+  x: number;
   y: number;
 }
 
@@ -123,11 +186,13 @@ export interface SaveData {
   cache: Record<string, ItemId>;
   tried: Record<string, ItemId>;
   board: BoardChip[];
-  // Campos opcionais v2 (100% retrocompatíveis com v1)
+  // Campos opcionais v2 / v2.3 (100% retrocompatíveis com v1/v2!)
   boardCoords?: "world";
   hidden?: ItemId[];
   camera?: CameraState;
   dailyDone?: string[];
+  directedDone?: string[];
+  mirrorPairs?: string[];
 }
 
 export function freshSave(): SaveData {
@@ -140,6 +205,8 @@ export function freshSave(): SaveData {
     tried: {},
     hidden: [],
     dailyDone: [],
+    directedDone: [],
+    mirrorPairs: [],
     camera: { x: 0, y: 0, zoom: 1 },
     board: [
       { uid: "b0", id: 0, x: -95, y: -50 },
@@ -153,17 +220,19 @@ export function freshSave(): SaveData {
 export function itemInfo(save: SaveData, id: ItemId): ItemInfo {
   if (typeof id === "number") return catalogItem(id);
   const g = save.generated[id];
+  const cat = g?.cat ?? "abstratos";
   return {
     id,
     name: g?.name ?? "Mistério",
     emoji: g?.emoji ?? "✨",
-    cat: g?.cat ?? "abstratos",
+    cat,
+    cats: [cat],
     cost: 99,
     generated: true,
   };
 }
 
-// ---------- Migração única ao carregar/importar save (corrige gargalo da v1!) ----------
+// ---------- Migração única ao carregar/importar save (retrocompatível v1/v2 -> v2.3) ----------
 
 const CAT_EMOJI: Record<string, string> = {
   natureza: "🌿",
@@ -175,6 +244,7 @@ const CAT_EMOJI: Record<string, string> = {
   tecnologia: "🤖",
   espaco: "🚀",
   sobrenatural: "🔮",
+  murim: "🥋",
   "cultura-pop": "🎬",
   abstratos: "♾️",
   brasil: "🇧🇷",
@@ -184,7 +254,6 @@ export function migrateSave(raw: SaveData): SaveData {
   let changed = false;
   let board = raw.board;
 
-  // Converte coordenadas normalizadas 0..1 da v1 para coordenadas de mundo (-220..220)
   const needsWorldConvert =
     raw.boardCoords !== "world" &&
     board.length > 0 &&
@@ -199,7 +268,6 @@ export function migrateSave(raw: SaveData): SaveData {
     changed = true;
   }
 
-  // Garante emoji válido em gerados herdados da v1 (roda apenas 1x no load!)
   let generated = raw.generated;
   for (const [id, g] of Object.entries(raw.generated)) {
     if (!g.emoji) {
@@ -209,7 +277,14 @@ export function migrateSave(raw: SaveData): SaveData {
     }
   }
 
-  if (!changed && raw.boardCoords === "world" && raw.hidden && raw.dailyDone) {
+  if (
+    !changed &&
+    raw.boardCoords === "world" &&
+    Array.isArray(raw.hidden) &&
+    Array.isArray(raw.dailyDone) &&
+    Array.isArray(raw.directedDone) &&
+    Array.isArray(raw.mirrorPairs)
+  ) {
     return raw;
   }
 
@@ -220,11 +295,13 @@ export function migrateSave(raw: SaveData): SaveData {
     generated,
     hidden: Array.isArray(raw.hidden) ? raw.hidden : [],
     dailyDone: Array.isArray(raw.dailyDone) ? raw.dailyDone : [],
+    directedDone: Array.isArray(raw.directedDone) ? raw.directedDone : [],
+    mirrorPairs: Array.isArray(raw.mirrorPairs) ? raw.mirrorPairs : [],
     camera: raw.camera ?? { x: 0, y: 0, zoom: 1 },
   };
 }
 
-// ---------- Combinação (Catálogo + Motor Orgânico) ----------
+// ---------- Combinação Direcional (draggedId -> targetId) ----------
 
 export interface CombineResult {
   save: SaveData;
@@ -232,54 +309,73 @@ export interface CombineResult {
   isNew: boolean;
   fromCatalog: boolean;
   fromOrganic: boolean;
+  isDirected: boolean;
+  isMirrorDiscovery: boolean;
   noMatch: boolean;
 }
 
-export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult {
-  const key = pairKey(aId, bId);
+export function combine(
+  save: SaveData,
+  draggedId: ItemId,
+  targetId: ItemId,
+): CombineResult {
+  const dKey = directedKey(draggedId, targetId);
+  const symKey = pairKey(draggedId, targetId);
+  const revKey = directedKey(targetId, draggedId);
+
   let resultId: ItemId | undefined;
   let fromCatalog = false;
   let fromOrganic = false;
+  let isDirected = false;
   let generated = save.generated;
   let cache = save.cache;
 
-  // 1) Receita curada exata (42.992 receitas)
-  if (typeof aId === "number" && typeof bId === "number") {
-    const hit = recipeMap.get(key);
-    if (hit !== undefined) {
-      resultId = hit;
+  // 1) Receita direcional exata (A -> B != B -> A)
+  if (typeof draggedId === "number" && typeof targetId === "number") {
+    const dHit = directedRecipeMap.get(dKey);
+    if (dHit !== undefined) {
+      resultId = dHit;
       fromCatalog = true;
+      isDirected = true;
+    } else {
+      // 2) Receita simétrica curada
+      const sHit = recipeMap.get(symKey);
+      if (sHit !== undefined) {
+        resultId = sHit;
+        fromCatalog = true;
+      }
     }
   }
 
-  // 2) Cache prévio do save (evita recalcular pares já resolvidos)
-  if (resultId === undefined && save.cache[key] !== undefined) {
-    const cachedId = save.cache[key]!;
-    // Ignora cache antigo da v1 se tiver nome lixo empilhado ("Portal de Portal", "de Zeus", etc.)
-    const cachedInfo = itemInfo(save, cachedId);
-    const isOldJunk =
-      typeof cachedId === "string" &&
-      (/\bportal\s+de\b/i.test(normStr(cachedInfo.name)) ||
-        /\bmega\b/i.test(normStr(cachedInfo.name)) ||
-        /\binfinito\s+\d+/i.test(normStr(cachedInfo.name)) ||
-        normStr(cachedInfo.name).includes(" de zeus"));
-    if (!isOldJunk) {
-      resultId = cachedId;
-      fromOrganic = typeof cachedId === "string";
-      fromCatalog = typeof cachedId === "number";
-    }
-  }
-
-  // 3) Motor semântico orgânico (sem empilhar lixo!)
+  // 3) Cache prévio (checa direcional primeiro, depois simétrico legado)
   if (resultId === undefined) {
-    const infoA = itemInfo(save, aId);
-    const infoB = itemInfo(save, bId);
+    const cachedId = save.cache[dKey] ?? save.cache[symKey];
+    if (cachedId !== undefined) {
+      const cachedInfo = itemInfo(save, cachedId);
+      const isOldJunk =
+        typeof cachedId === "string" &&
+        (/\bportal\s+de\b/i.test(normStr(cachedInfo.name)) ||
+          /\bmega\b/i.test(normStr(cachedInfo.name)) ||
+          /\binfinito\s+\d+/i.test(normStr(cachedInfo.name)) ||
+          normStr(cachedInfo.name).includes(" de zeus"));
+      if (!isOldJunk) {
+        resultId = cachedId;
+        fromOrganic = typeof cachedId === "string";
+        fromCatalog = typeof cachedId === "number";
+      }
+    }
+  }
+
+  // 4) Motor semântico orgânico (usa dKey para preservar ordem)
+  if (resultId === undefined) {
+    const infoA = itemInfo(save, draggedId);
+    const infoB = itemInfo(save, targetId);
     const taken = new Set<string>();
     for (const id of save.discovered) {
       taken.add(normStr(itemInfo(save, id).name));
     }
 
-    const organic = resolveOrganicFusion(infoA, infoB, key, taken);
+    const organic = resolveOrganicFusion(infoA, infoB, dKey, taken);
     if (!organic) {
       return {
         save,
@@ -287,6 +383,8 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
         isNew: false,
         fromCatalog: false,
         fromOrganic: false,
+        isDirected: false,
+        isMirrorDiscovery: false,
         noMatch: true,
       };
     }
@@ -294,7 +392,7 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
     if (organic.kind === "catalog") {
       resultId = organic.catalogId;
       fromCatalog = true;
-      cache = { ...save.cache, [key]: resultId };
+      cache = { ...save.cache, [dKey]: resultId };
     } else {
       resultId = organic.id;
       fromOrganic = true;
@@ -306,7 +404,28 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
           cat: organic.cat,
         },
       };
-      cache = { ...save.cache, [key]: organic.id };
+      cache = { ...save.cache, [dKey]: organic.id };
+    }
+  }
+
+  const prevDirected = save.directedDone ?? [];
+  const nextDirected =
+    isDirected && !prevDirected.includes(dKey)
+      ? [...prevDirected, dKey]
+      : prevDirected;
+
+  const prevMirrors = save.mirrorPairs ?? [];
+  let isMirrorDiscovery = false;
+  let nextMirrors = prevMirrors;
+  if (draggedId !== targetId) {
+    const revRes = save.tried[revKey];
+    if (
+      revRes !== undefined &&
+      revRes !== resultId &&
+      !prevMirrors.includes(symKey)
+    ) {
+      isMirrorDiscovery = true;
+      nextMirrors = [...prevMirrors, symKey];
     }
   }
 
@@ -315,8 +434,10 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
     ...save,
     generated,
     cache,
-    tried: { ...save.tried, [key]: resultId },
+    tried: { ...save.tried, [dKey]: resultId },
     discovered: isNew ? [...save.discovered, resultId] : save.discovered,
+    directedDone: nextDirected,
+    mirrorPairs: nextMirrors,
   };
 
   return {
@@ -325,6 +446,8 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
     isNew,
     fromCatalog,
     fromOrganic,
+    isDirected,
+    isMirrorDiscovery,
     noMatch: false,
   };
 }
@@ -334,14 +457,26 @@ export function combine(save: SaveData, aId: ItemId, bId: ItemId): CombineResult
 export function knownParents(
   save: SaveData,
   id: ItemId,
-): { a: ItemId; b: ItemId }[] {
-  const out: { a: ItemId; b: ItemId }[] = [];
+): { a: ItemId; b: ItemId; directed: boolean }[] {
+  const out: { a: ItemId; b: ItemId; directed: boolean }[] = [];
+  const parse = (s: string | undefined): ItemId =>
+    s !== undefined && /^\d+$/.test(s) ? Number(s) : (s ?? "");
+
   for (const [key, result] of Object.entries(save.tried)) {
     if (result !== id) continue;
-    const [sa, sb] = key.split("|");
-    const parse = (s: string | undefined): ItemId =>
-      s !== undefined && /^\d+$/.test(s) ? Number(s) : (s ?? "");
-    out.push({ a: parse(sa), b: parse(sb) });
+    if (key.includes(">")) {
+      const [sa, sb] = key.split(">");
+      const a = parse(sa);
+      const b = parse(sb);
+      const isDir =
+        typeof a === "number" &&
+        typeof b === "number" &&
+        directedRecipeMap.has(key);
+      out.push({ a, b, directed: isDir });
+    } else {
+      const [sa, sb] = key.split("|");
+      out.push({ a: parse(sa), b: parse(sb), directed: false });
+    }
   }
   return out;
 }
@@ -370,57 +505,221 @@ export function isValidSave(x: unknown): x is SaveData {
   );
 }
 
-// ---------- Dica Inteligente (varre as 42.992 receitas em memória) ----------
+// ---------- Índice de adjacência preguiçoso para Dica do Desafio (BFS exato!) ----------
+
+interface GraphEdge {
+  a: number;
+  b: number;
+  result: number;
+  directed: boolean;
+}
+
+let _forwardAdj: GraphEdge[][] | null = null;
+function getForwardAdj(): GraphEdge[][] {
+  if (_forwardAdj) return _forwardAdj;
+  const adj: GraphEdge[][] = Array.from({ length: CATALOG_SIZE }, () => []);
+  for (const [k, c] of directedRecipeMap.entries()) {
+    const [sa, sb] = k.split(">");
+    const a = Number(sa);
+    const b = Number(sb);
+    const edge: GraphEdge = { a, b, result: c, directed: true };
+    adj[a]?.push(edge);
+    if (b !== a) adj[b]?.push(edge);
+  }
+  for (const [k, c] of recipeMap.entries()) {
+    const [sa, sb] = k.split("|");
+    const a = Number(sa);
+    const b = Number(sb);
+    if (directedRecipeMap.has(`${a}>${b}`) && directedRecipeMap.has(`${b}>${a}`)) {
+      continue;
+    }
+    const edge: GraphEdge = { a, b, result: c, directed: false };
+    adj[a]?.push(edge);
+    if (b !== a) adj[b]?.push(edge);
+  }
+  _forwardAdj = adj;
+  return adj;
+}
+
+// ---------- Dica Inteligente (Geral · Ramo Brasil · Rumo ao Desafio do Dia) ----------
+
+export type HintMode = "general" | "brasil" | "daily";
 
 export interface SmartHint {
   a: number;
   b: number;
   result: number;
   resultCat: string;
+  directed: boolean;
+  hintMode?: HintMode;
   brasilMode?: "direct" | "two-step" | "fallback";
   brasilTarget?: number;
+  stepsToTarget?: number;
+  dailyTarget?: number;
 }
 
-export function findSmartHint(save: SaveData, preferBrasil = false): SmartHint | null {
+function findImmediateCandidates(discNums: Set<number>): SmartHint[] {
+  const seenKey = new Set<string>();
+  const out: SmartHint[] = [];
+
+  for (const [k, c] of directedRecipeMap.entries()) {
+    const [sa, sb] = k.split(">");
+    const a = Number(sa);
+    const b = Number(sb);
+    if (!discNums.has(a) || !discNums.has(b) || discNums.has(c)) continue;
+    const row = ALL_ITEMS[c];
+    if (!row) continue;
+    seenKey.add(k);
+    out.push({ a, b, result: c, resultCat: row[2], directed: true });
+  }
+
+  for (const [k, c] of recipeMap.entries()) {
+    const [sa, sb] = k.split("|");
+    const a = Number(sa);
+    const b = Number(sb);
+    if (!discNums.has(a) || !discNums.has(b) || discNums.has(c)) continue;
+    // Pula se o par exato (a>b) estiver sobrescrito por uma receita direcional diferente
+    const dOverride = directedRecipeMap.get(`${a}>${b}`);
+    if (dOverride !== undefined && dOverride !== c) continue;
+    const row = ALL_ITEMS[c];
+    if (!row) continue;
+    if (!seenKey.has(`${a}>${b}`)) {
+      out.push({ a, b, result: c, resultCat: row[2], directed: false });
+    }
+  }
+  return out;
+}
+
+function isItemInCategory(id: number, catId: string): boolean {
+  const row = ALL_ITEMS[id];
+  if (!row) return false;
+  if (row[2] === catId) return true;
+  return EXTRA_CATS_V23[id]?.includes(catId) ?? false;
+}
+
+export function findSmartHint(
+  save: SaveData,
+  modeOrBrasil: HintMode | boolean = "general",
+  dailyTargetId?: number,
+): SmartHint | null {
+  const mode: HintMode =
+    typeof modeOrBrasil === "boolean"
+      ? modeOrBrasil
+        ? "brasil"
+        : "general"
+      : modeOrBrasil;
+
   const discNums = new Set<number>();
   for (const id of save.discovered) {
     if (typeof id === "number") discNums.add(id);
   }
 
-  let fallback: SmartHint | null = null;
-  const brasilDirect: SmartHint[] = [];
-  const immediateAll: SmartHint[] = [];
+  // Modo 3: 🎯 Rumo ao Desafio do Dia (BFS exato do estado atual até o alvo!)
+  if (mode === "daily" && dailyTargetId !== undefined && dailyTargetId >= 0 && dailyTargetId < CATALOG_SIZE) {
+    if (!discNums.has(dailyTargetId)) {
+      const adj = getForwardAdj();
+      const dist = new Int32Array(CATALOG_SIZE).fill(-1);
+      const parentEdge: (GraphEdge | null)[] = new Array(CATALOG_SIZE).fill(null);
+      const unlocked = new Uint8Array(CATALOG_SIZE);
+      const queue: number[] = [];
 
-  // 1) Receitas imediatas em 1 passo
-  for (const [k, c] of recipeMap.entries()) {
-    const [sa, sb] = k.split("|");
-    const a = Number(sa);
-    const b = Number(sb);
-    if (!discNums.has(a) || !discNums.has(b)) continue;
-    if (discNums.has(c)) continue;
-    const row = ITEMS[c];
-    if (!row) continue;
-    const hint: SmartHint = { a, b, result: c, resultCat: row[2] };
-    if (row[2] === "brasil") {
-      brasilDirect.push(hint);
+      for (const id of discNums) {
+        if (id >= 0 && id < CATALOG_SIZE) {
+          dist[id] = 0;
+          unlocked[id] = 1;
+          queue.push(id);
+        }
+      }
+
+      let found = false;
+      let head = 0;
+      while (head < queue.length) {
+        const u = queue[head++]!;
+        const edges = adj[u];
+        if (!edges) continue;
+        for (let i = 0; i < edges.length; i++) {
+          const e = edges[i]!;
+          if (!unlocked[e.a] || !unlocked[e.b]) continue;
+          // Checa se a receita (a,b) -> result não é mascarada por direcional
+          if (!e.directed) {
+            const ov = directedRecipeMap.get(`${e.a}>${e.b}`);
+            if (ov !== undefined && ov !== e.result) continue;
+          }
+          if (dist[e.result] !== -1) continue;
+          const nextCost = Math.max(dist[e.a]!, dist[e.b]!) + 1;
+          dist[e.result] = nextCost;
+          parentEdge[e.result] = e;
+          unlocked[e.result] = 1;
+          queue.push(e.result);
+          if (e.result === dailyTargetId) {
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+
+      if (found) {
+        const totalSteps = dist[dailyTargetId]!;
+        // Sobe pelos pais até achar o primeiro passo cujos dois ingredientes o jogador JÁ possui!
+        let cur = dailyTargetId;
+        const visited = new Set<number>();
+        while (cur !== -1 && !visited.has(cur)) {
+          visited.add(cur);
+          const pe = parentEdge[cur];
+          if (!pe) break;
+          if (discNums.has(pe.a) && discNums.has(pe.b)) {
+            const row = ALL_ITEMS[pe.result];
+            if (row) {
+              return {
+                a: pe.a,
+                b: pe.b,
+                result: pe.result,
+                resultCat: row[2],
+                directed: pe.directed,
+                hintMode: "daily",
+                stepsToTarget: totalSteps,
+                dailyTarget: dailyTargetId,
+              };
+            }
+          }
+          // Escolhe o ingrediente que ainda falta e tem maior distância
+          if (!discNums.has(pe.a) && !discNums.has(pe.b)) {
+            cur = dist[pe.a]! >= dist[pe.b]! ? pe.a : pe.b;
+          } else {
+            cur = !discNums.has(pe.a) ? pe.a : pe.b;
+          }
+        }
+      }
     }
-    if (!fallback) fallback = hint;
-    immediateAll.push(hint);
   }
 
-  if (preferBrasil) {
+  const immediateAll = findImmediateCandidates(discNums);
+  const fallback = immediateAll[0] ?? null;
+
+  // Modo 2: 🇧🇷 Ramo Brasil (direta ou ponte em 2 passos)
+  if (mode === "brasil") {
+    const brasilDirect = immediateAll.filter((h) => isItemInCategory(h.result, "brasil"));
     if (brasilDirect.length > 0) {
       const picked = brasilDirect[save.discovered.length % brasilDirect.length] ?? brasilDirect[0]!;
-      return { ...picked, brasilMode: "direct" };
+      return { ...picked, hintMode: "brasil", brasilMode: "direct" };
     }
 
-    // 2) Busca em 2 passos: qual resultado imediato destrava um item Brasil no passo seguinte?
-    const neededToBrasil = new Map<number, number>(); // ingrediente faltante -> resultado Brasil
+    const neededToBrasil = new Map<number, number>();
     for (const [k, c] of recipeMap.entries()) {
-      if (discNums.has(c)) continue;
-      const row = ITEMS[c];
-      if (!row || row[2] !== "brasil") continue;
+      if (discNums.has(c) || !isItemInCategory(c, "brasil")) continue;
       const [sa, sb] = k.split("|");
+      const a = Number(sa);
+      const b = Number(sb);
+      if (discNums.has(a) && !discNums.has(b) && !neededToBrasil.has(b)) {
+        neededToBrasil.set(b, c);
+      } else if (discNums.has(b) && !discNums.has(a) && !neededToBrasil.has(a)) {
+        neededToBrasil.set(a, c);
+      }
+    }
+    for (const [k, c] of directedRecipeMap.entries()) {
+      if (discNums.has(c) || !isItemInCategory(c, "brasil")) continue;
+      const [sa, sb] = k.split(">");
       const a = Number(sa);
       const b = Number(sb);
       if (discNums.has(a) && !discNums.has(b) && !neededToBrasil.has(b)) {
@@ -436,6 +735,7 @@ export function findSmartHint(save: SaveData, preferBrasil = false): SmartHint |
       if (targetBr !== undefined) {
         twoStepHits.push({
           ...cand,
+          hintMode: "brasil",
           brasilMode: "two-step",
           brasilTarget: targetBr,
         });
@@ -449,14 +749,25 @@ export function findSmartHint(save: SaveData, preferBrasil = false): SmartHint |
 
     if (immediateAll.length > 0) {
       const picked = immediateAll[save.discovered.length % immediateAll.length] ?? fallback;
-      return picked ? { ...picked, brasilMode: "fallback" } : null;
+      return picked ? { ...picked, hintMode: "brasil", brasilMode: "fallback" } : null;
     }
-    return fallback ? { ...fallback, brasilMode: "fallback" } : null;
+    return fallback ? { ...fallback, hintMode: "brasil", brasilMode: "fallback" } : null;
   }
 
-  if (immediateAll.length === 0) return fallback;
-  const pool = immediateAll.slice(0, 40);
-  return pool[save.discovered.length % pool.length] ?? fallback;
+  // Modo 1: Geral (destaca direcionais quando disponíveis)
+  if (immediateAll.length === 0) return null;
+  const directedPool = immediateAll.filter((h) => h.directed);
+  if (directedPool.length > 0 && save.discovered.length % 3 === 0) {
+    return {
+      ...directedPool[save.discovered.length % directedPool.length]!,
+      hintMode: "general",
+    };
+  }
+  const pool = immediateAll.slice(0, 60);
+  return {
+    ...(pool[save.discovered.length % pool.length] ?? fallback!),
+    hintMode: "general",
+  };
 }
 
 // ---------- Desafio Diário 100% Offline (determinístico pela data) ----------
@@ -465,8 +776,8 @@ let _dailyPool: number[] | null = null;
 function getDailyPool(): number[] {
   if (!_dailyPool) {
     _dailyPool = [];
-    for (let i = 0; i < ITEMS.length; i++) {
-      const row = ITEMS[i];
+    for (let i = 0; i < ALL_ITEMS.length; i++) {
+      const row = ALL_ITEMS[i];
       if (!row) continue;
       const cost = row[3];
       if (cost >= 4 && cost <= 8) _dailyPool.push(i);
@@ -483,7 +794,9 @@ export function todayDateKey(): string {
   return `${y}-${m}-${day}`;
 }
 
-export function getDailyChallenge(dateKey = todayDateKey()): { date: string; item: ItemInfo } {
+export function getDailyChallenge(
+  dateKey = todayDateKey(),
+): { date: string; item: ItemInfo } {
   const pool = getDailyPool();
   let h = 2166136261;
   for (let i = 0; i < dateKey.length; i++) {
@@ -494,10 +807,28 @@ export function getDailyChallenge(dateKey = todayDateKey()): { date: string; ite
   return { date: dateKey, item: catalogItem(idx) };
 }
 
-// ---------- Conquistas ----------
+// ---------- 50 Conquistas agrupadas ----------
+
+export type AchievementGroup =
+  | "escala"
+  | "brasil"
+  | "murim"
+  | "direcional"
+  | "temas"
+  | "maestria";
+
+export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string; emoji: string }[] = [
+  { id: "escala", label: "Escala", emoji: "📈" },
+  { id: "brasil", label: "Brasil", emoji: "🇧🇷" },
+  { id: "murim", label: "Murim", emoji: "🥋" },
+  { id: "direcional", label: "Direcional", emoji: "🔄" },
+  { id: "temas", label: "Temas", emoji: "🧭" },
+  { id: "maestria", label: "Maestria", emoji: "⭐" },
+];
 
 export interface Achievement {
   id: string;
+  group: AchievementGroup;
   title: string;
   desc: string;
   emoji: string;
@@ -506,99 +837,123 @@ export interface Achievement {
   target: number;
 }
 
-export function computeAchievements(save: SaveData): Achievement[] {
-  const catalogCount = save.discovered.filter((x) => typeof x === "number").length;
-  const organicCount = save.discovered.filter((x) => typeof x === "string").length;
-  const brasilCount = save.discovered.filter(
-    (x) => typeof x === "number" && ITEMS[x]?.[2] === "brasil",
-  ).length;
-  const cats = new Set<string>();
-  for (const id of save.discovered) {
-    cats.add(itemInfo(save, id).cat);
-  }
-  const dailyCount = save.dailyDone?.length ?? 0;
+function makeAch(
+  id: string,
+  group: AchievementGroup,
+  title: string,
+  desc: string,
+  emoji: string,
+  value: number,
+  target: number,
+): Achievement {
+  return {
+    id,
+    group,
+    title,
+    desc,
+    emoji,
+    unlocked: value >= target,
+    progress: Math.min(Math.max(0, value), target),
+    target,
+  };
+}
 
-  return [
-    {
-      id: "first-fusion",
-      title: "Primeira Faísca",
-      desc: "Descubra seu primeiro elemento além dos 4 básicos.",
-      emoji: "✨",
-      unlocked: save.discovered.length >= 5,
-      progress: Math.min(save.discovered.length - 4, 1),
-      target: 1,
-    },
-    {
-      id: "alchemist-25",
-      title: "Aprendiz de Alquimista",
-      desc: "Descubra 25 itens do catálogo.",
-      emoji: "⚗️",
-      unlocked: catalogCount >= 25,
-      progress: Math.min(catalogCount, 25),
-      target: 25,
-    },
-    {
-      id: "alchemist-100",
-      title: "Mestre das Fusões",
-      desc: "Descubra 100 itens do catálogo.",
-      emoji: "🔮",
-      unlocked: catalogCount >= 100,
-      progress: Math.min(catalogCount, 100),
-      target: 100,
-    },
-    {
-      id: "alchemist-500",
-      title: "Arquiteto do Universo",
-      desc: "Alcance 500 itens do catálogo.",
-      emoji: "🌌",
-      unlocked: catalogCount >= 500,
-      progress: Math.min(catalogCount, 500),
-      target: 500,
-    },
-    {
-      id: "brasil-5",
-      title: "Raiz Brasileira",
-      desc: "Descubra 5 itens do Ramo Brasil.",
-      emoji: "🇧🇷",
-      unlocked: brasilCount >= 5,
-      progress: Math.min(brasilCount, 5),
-      target: 5,
-    },
-    {
-      id: "brasil-25",
-      title: "Orgulho Nacional",
-      desc: "Descubra 25 itens do Ramo Brasil.",
-      emoji: "🦜",
-      unlocked: brasilCount >= 25,
-      progress: Math.min(brasilCount, 25),
-      target: 25,
-    },
-    {
-      id: "organic-1",
-      title: "Criação Única",
-      desc: "Crie um item orgânico fora do catálogo.",
-      emoji: "🌟",
-      unlocked: organicCount >= 1,
-      progress: Math.min(organicCount, 1),
-      target: 1,
-    },
-    {
-      id: "all-cats",
-      title: "Explorador de Mundos",
-      desc: "Descubra itens em pelo menos 8 categorias diferentes.",
-      emoji: "🧭",
-      unlocked: cats.size >= 8,
-      progress: Math.min(cats.size, 8),
-      target: 8,
-    },
-    {
-      id: "daily-1",
-      title: "Desafio Concluído",
-      desc: "Complete um Desafio do Dia.",
-      emoji: "🏆",
-      unlocked: dailyCount >= 1,
-      progress: Math.min(dailyCount, 1),
-      target: 1,
-    },
+export function computeAchievements(save: SaveData): Achievement[] {
+  const discInfos = save.discovered.map((x) => itemInfo(save, x));
+  const catalogCount = discInfos.filter((x) => !x.generated).length;
+  const organicCount = discInfos.filter((x) => x.generated).length;
+  const triedCount = Object.keys(save.tried).length;
+  const dailyCount = save.dailyDone?.length ?? 0;
+  const directedCount = save.directedDone?.length ?? 0;
+  const mirrorCount = save.mirrorPairs?.length ?? 0;
+  const boardCount = save.board.length;
+
+  const byCat = new Map<string, number>();
+  const discNormNames = new Set<string>();
+  for (const info of discInfos) {
+    discNormNames.add(normStr(info.name));
+    for (const c of info.cats) {
+      byCat.set(c, (byCat.get(c) ?? 0) + 1);
+    }
+  }
+  const hasName = (name: string) => (discNormNames.has(normStr(name)) ? 1 : 0);
+  const countCat = (c: string) => byCat.get(c) ?? 0;
+  const catsCount = byCat.size;
+
+  const brasilCount = countCat("brasil");
+  const murimCount = countCat("murim");
+  const animaisCount = countCat("animais");
+  const comidaCount = countCat("comida");
+  const lugaresCount = countCat("lugares");
+  const marCount = countCat("mar");
+  const espacoCount = countCat("espaco");
+  const techCount = countCat("tecnologia");
+  const popCount = countCat("cultura-pop");
+  const sobrenatCount = countCat("sobrenatural");
+
+  const list: Achievement[] = [
+    // ---- ESCALA (10) ----
+    makeAch("first-fusion", "escala", "Primeira Faísca", "Descubra seu 1º elemento além dos 4 básicos.", "✨", save.discovered.length - 4, 1),
+    makeAch("scale-10", "escala", "Curioso Alquimista", "Descubra 10 itens do catálogo.", "🧪", catalogCount, 10),
+    makeAch("alchemist-25", "escala", "Aprendiz de Alquimista", "Descubra 25 itens do catálogo.", "⚗️", catalogCount, 25),
+    makeAch("scale-50", "escala", "Colecionador de Essências", "Descubra 50 itens do catálogo.", "🧴", catalogCount, 50),
+    makeAch("alchemist-100", "escala", "Mestre das Fusões", "Descubra 100 itens do catálogo.", "🔮", catalogCount, 100),
+    makeAch("scale-250", "escala", "Forjador de Mundos", "Descubra 250 itens do catálogo.", "🔥", catalogCount, 250),
+    makeAch("alchemist-500", "escala", "Arquiteto do Universo", "Alcance 500 itens do catálogo.", "🌌", catalogCount, 500),
+    makeAch("scale-1000", "escala", "Milhar Cósmico", "Alcance 1.000 itens descobertos.", "💫", catalogCount, 1000),
+    makeAch("scale-2500", "escala", "Sábio do Laboratório", "Alcance 2.500 itens descobertos.", "📚", catalogCount, 2500),
+    makeAch("scale-5000", "escala", "Lenda do Infinito", "Alcance 5.000 itens — metade dos 10.000!", "♾️", catalogCount, 5000),
+
+    // ---- BRASIL (8) ----
+    makeAch("brasil-1", "brasil", "Alô, Brasil!", "Descubra seu 1º item do Ramo Brasil.", "🇧🇷", brasilCount, 1),
+    makeAch("brasil-5", "brasil", "Raiz Brasileira", "Descubra 5 itens do Ramo Brasil.", "🌿", brasilCount, 5),
+    makeAch("brasil-15", "brasil", "Turista Nacional", "Descubra 15 itens do Ramo Brasil.", "🗺️", brasilCount, 15),
+    makeAch("brasil-25", "brasil", "Orgulho Nacional", "Descubra 25 itens do Ramo Brasil.", "🦜", brasilCount, 25),
+    makeAch("brasil-50", "brasil", "Alma Tupiniquim", "Descubra 50 itens do Ramo Brasil.", "🥁", brasilCount, 50),
+    makeAch("brasil-100", "brasil", "Enciclopédia do Brasil", "Descubra 100 itens do Ramo Brasil.", "🏆", brasilCount, 100),
+    makeAch("brasil-folclore", "brasil", "Lenda da Mata", "Descubra Saci, Curupira, Iara ou Boitatá.", "🐍", hasName("Saci") + hasName("Curupira") + hasName("Iara") + hasName("Boitatá"), 1),
+    makeAch("brasil-amazonia", "brasil", "Coração Verde", "Descubra a Amazônia e a Feijoada.", "🍲", hasName("Amazônia") + hasName("Feijoada"), 2),
+
+    // ---- MURIM & CULTIVO (10) ----
+    makeAch("murim-1", "murim", "Primeiro Passo no Murim", "Descubra seu 1º item de Murim & Cultivo.", "🥋", murimCount, 1),
+    makeAch("murim-qi", "murim", "Despertar do Qi", "Descubra o Qi.", "💫", hasName("Qi"), 1),
+    makeAch("murim-cultivador", "murim", "Início do Cultivo", "Torne-se um Cultivador.", "🧘", hasName("Cultivador"), 1),
+    makeAch("murim-10", "murim", "Discípulo da Seita", "Descubra 10 itens de Murim & Cultivo.", "🏯", murimCount, 10),
+    makeAch("murim-25", "murim", "Espadachim Errante", "Descubra 25 itens de Murim & Cultivo.", "🗡️", murimCount, 25),
+    makeAch("murim-50", "murim", "Ancião do Pavilhão", "Descubra 50 itens de Murim & Cultivo.", "📜", murimCount, 50),
+    makeAch("murim-100", "murim", "Patriarca Imortal", "Descubra 100 itens de Murim & Cultivo.", "👑", murimCount, 100),
+    makeAch("murim-nuvem", "murim", "Rei Macaco dos Céus", "Crie a Nuvem Voadora com Sun Wukong.", "☁️", hasName("Nuvem Voadora"), 1),
+    makeAch("murim-tribulacao", "murim", "Sobrevivente da Tribulação", "Desencadeie a Tribulação Celestial.", "⛈️", hasName("Tribulação Celestial"), 1),
+    makeAch("murim-dragao", "murim", "Domador de Dragões", "Descubra Dragão da Tempestade ou Dragão de Jade.", "🐉", hasName("Dragão da Tempestade") + hasName("Dragão de Jade"), 1),
+
+    // ---- DIRECIONAL (8) ----
+    makeAch("dir-1", "direcional", "A Ordem Importa!", "Faça sua 1ª fusão direcional (A → B).", "➡️", directedCount, 1),
+    makeAch("dir-5", "direcional", "Coreógrafo de Fusões", "Faça 5 fusões direcionais distintas.", "🔀", directedCount, 5),
+    makeAch("dir-15", "direcional", "Mestre da Sequência", "Faça 15 fusões direcionais distintas.", "🎯", directedCount, 15),
+    makeAch("dir-30", "direcional", "Arquiteto Vetorial", "Faça 30 fusões direcionais distintas.", "🧭", directedCount, 30),
+    makeAch("mirror-1", "direcional", "Par Espelho!", "Teste A → B e B → A e obtenha resultados diferentes.", "🔄", mirrorCount, 1),
+    makeAch("mirror-5", "direcional", "Alquimia Reversa", "Descubra 5 pares espelho (A→B ≠ B→A).", "🪞", mirrorCount, 5),
+    makeAch("mirror-15", "direcional", "Yin e Yang da Ordem", "Descubra 15 pares espelho diferentes.", "☯️", mirrorCount, 15),
+    makeAch("dir-fervente", "direcional", "Fogo na Água", "Crie Água Fervente (Fogo → Água).", "♨️", hasName("Água Fervente"), 1),
+
+    // ---- TEMAS (8) ----
+    makeAch("tema-animal-1", "temas", "Primeiro Animal", "Descubra seu 1º item na categoria Animais.", "🐾", animaisCount, 1),
+    makeAch("tema-animal-25", "temas", "Guardião da Fauna", "Descubra 25 Animais.", "🦁", animaisCount, 25),
+    makeAch("tema-comida-10", "temas", "Chef da Bancada", "Descubra 10 Comidas.", "🍽️", comidaCount, 10),
+    makeAch("tema-lugares-15", "temas", "Viajante do Atlas", "Descubra 15 Lugares.", "🗺️", lugaresCount, 15),
+    makeAch("tema-mar-20", "temas", "Navegador dos Sete Mares", "Descubra 20 itens de Mar e monstros.", "⛵", marCount, 20),
+    makeAch("tema-espaco-15", "temas", "Astrônomo Galáctico", "Descubra 15 itens de Espaço.", "🚀", espacoCount, 15),
+    makeAch("tema-tech-20", "temas", "Engenheiro do Futuro", "Descubra 20 itens de Tecnologia.", "🤖", techCount, 20),
+    makeAch("tema-pop-sob", "temas", "Místico & Pop", "Descubra 10 itens de Cultura Pop e 10 Sobrenaturais.", "🎬", Math.min(popCount, 10) + Math.min(sobrenatCount, 10), 20),
+
+    // ---- MAESTRIA (6) ----
+    makeAch("organic-1", "maestria", "Criação Única", "Crie 1 item orgânico fora do catálogo.", "🌟", organicCount, 1),
+    makeAch("organic-5", "maestria", "Alquimista Criativo", "Crie 5 itens orgânicos únicos.", "✨", organicCount, 5),
+    makeAch("all-cats", "maestria", "Explorador de Mundos", "Descubra itens em pelo menos 10 categorias.", "🧭", catsCount, 10),
+    makeAch("daily-1", "maestria", "Desafio Concluído", "Complete 1 Desafio do Dia.", "🏆", dailyCount, 1),
+    makeAch("tried-100", "maestria", "Laboratório Ativo", "Registre 100 combinações testadas neste slot.", "🔬", triedCount, 100),
+    makeAch("board-15", "maestria", "Mesa Lotada", "Reúna 15 chips ao mesmo tempo na área.", "🧩", boardCount, 15),
   ];
+
+  return list;
 }

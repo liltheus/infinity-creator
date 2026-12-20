@@ -1,14 +1,15 @@
 {
   "name": "infinity-creator-v2",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
-  "description": "∞ Infinity Creator ∞ v2 — Jogo de combinar elementos em português com fusões orgânicas. Created by Mlos.",
+  "description": "∞ Infinity Creator ∞ v2.3 — 10.000 itens em pt-BR, fusão direcional, Ramo Murim & Cultivo e 50 conquistas. Created by Mlos.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test:organic": "node scripts/run_tests.mjs"
+    "test:organic": "node scripts/run_tests.mjs",
+    "test:e2e": "node scripts/test_e2e_ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -19,6 +20,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.66.1",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",

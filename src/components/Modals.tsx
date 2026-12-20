@@ -1,7 +1,9 @@
-// Modais do ∞ Infinity Creator ∞ v2: Detalhes, Dica Inteligente, Conquistas e Configurações.
+// Modais do ∞ Infinity Creator ∞ v2.3: Detalhes (multi-categorias + direcional),
+// Dica Inteligente (Geral / Brasil / Desafio do Dia), 50 Conquistas e Configurações.
 // Created by Mlos
 import { useRef, useState } from "react";
 import {
+  ACHIEVEMENT_GROUPS,
   BASICS,
   CATALOG_SIZE,
   RECIPE_COUNT,
@@ -14,7 +16,10 @@ import {
   itemInfo,
   knownParents,
   migrateSave,
+  type AchievementGroup,
+  type HintMode,
   type ItemId,
+  type ItemInfo,
   type SaveData,
   type SmartHint,
 } from "../game";
@@ -74,7 +79,7 @@ export function ItemDetailModal({
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold leading-tight">{info.name}</h2>
             <p className="mt-0.5 text-sm" style={{ color: "var(--dim)" }}>
-              {categoryLabel(info.cat)}
+              {info.cats.map(categoryLabel).join(" · ")}
               {isBasic && " · elemento básico"}
               {info.generated && " · 🌟 criação orgânica única"}
               {!info.generated && !isBasic && ` · profundidade ${info.cost}`}
@@ -117,7 +122,13 @@ export function ItemDetailModal({
                   <span className="chip px-2.5 py-1">
                     {pa.emoji} {pa.name}
                   </span>
-                  <span aria-hidden="true">+</span>
+                  <span
+                    aria-hidden="true"
+                    title={p.directed ? "Fusão direcional (a ordem importa!)" : "Fusão simétrica"}
+                    style={p.directed ? { color: "var(--gold)", fontWeight: 800 } : undefined}
+                  >
+                    {p.directed ? "→" : "+"}
+                  </span>
                   <span className="chip px-2.5 py-1">
                     {pb.emoji} {pb.name}
                   </span>
@@ -169,21 +180,29 @@ export function ItemDetailModal({
 
 export function HintModal({
   hint,
-  preferBrasil,
-  onToggleBrasil,
+  hintMode,
+  dailyItem,
+  onChangeMode,
   onPlacePair,
   onClose,
 }: {
   hint: SmartHint | null;
-  preferBrasil: boolean;
-  onToggleBrasil: () => void;
-  onPlacePair: (a: number, b: number) => void;
+  hintMode: HintMode;
+  dailyItem: ItemInfo;
+  onChangeMode: (m: HintMode) => void;
+  onPlacePair: (a: number, b: number, directed: boolean) => void;
   onClose: () => void;
 }) {
   const [revealFull, setRevealFull] = useState(false);
 
   const itemA = hint ? catalogItem(hint.a) : null;
   const itemB = hint ? catalogItem(hint.b) : null;
+
+  const modes: { id: HintMode; label: string }[] = [
+    { id: "general", label: "✨ Geral" },
+    { id: "brasil", label: "🇧🇷 Brasil" },
+    { id: "daily", label: "🎯 Desafio" },
+  ];
 
   return (
     <div
@@ -218,23 +237,31 @@ export function HintModal({
           </button>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl px-3 py-2" style={{ background: "var(--surface2)" }}>
-          <span className="text-xs font-semibold">Priorizar Ramo Brasil 🇧🇷</span>
-          <button
-            type="button"
-            onClick={() => {
-              setRevealFull(false);
-              onToggleBrasil();
-            }}
-            className="rounded-full px-3 py-1 text-xs font-extrabold"
-            style={{
-              background: preferBrasil ? "var(--accent)" : "var(--surface)",
-              color: preferBrasil ? "var(--on-accent)" : "var(--dim)",
-              border: "1px solid var(--border)",
-            }}
-          >
-            {preferBrasil ? "Ligado" : "Desligado"}
-          </button>
+        <div
+          className="mt-3 grid grid-cols-3 gap-1 rounded-2xl p-1"
+          style={{ background: "var(--surface2)" }}
+          role="tablist"
+          aria-label="Modo da dica"
+        >
+          {modes.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={hintMode === m.id}
+              onClick={() => {
+                setRevealFull(false);
+                onChangeMode(m.id);
+              }}
+              className="rounded-xl px-2 py-1.5 text-xs font-extrabold transition-colors"
+              style={{
+                background: hintMode === m.id ? "var(--accent)" : "transparent",
+                color: hintMode === m.id ? "var(--on-accent)" : "var(--dim)",
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
 
         {!hint || !itemA || !itemB ? (
@@ -243,6 +270,22 @@ export function HintModal({
           </p>
         ) : (
           <div className="mt-4 space-y-3">
+            {hint.hintMode === "daily" && hint.stepsToTarget !== undefined && (
+              <div
+                className="rounded-xl px-3 py-2 text-xs font-bold"
+                style={{
+                  background: "color-mix(in srgb, var(--gold) 15%, var(--surface2))",
+                  border: "1px solid var(--gold)",
+                  color: "var(--gold)",
+                }}
+              >
+                🎯 Rumo ao Desafio do Dia ({dailyItem.emoji} {dailyItem.name}): faltam{" "}
+                <strong style={{ color: "var(--text)" }}>
+                  {hint.stepsToTarget} {hint.stepsToTarget === 1 ? "passo" : "passos"}
+                </strong>
+                ! Faça esta fusão agora para avançar.
+              </div>
+            )}
             {hint.brasilMode === "two-step" && hint.brasilTarget !== undefined && (
               <div
                 className="rounded-xl px-3 py-2 text-xs font-bold"
@@ -279,11 +322,19 @@ export function HintModal({
               :
             </p>
 
+            {hint.directed && (
+              <p className="text-xs font-bold" style={{ color: "var(--gold)" }}>
+                ➡️ Fusão direcional: a ordem importa! Arraste o 1º item sobre o 2º.
+              </p>
+            )}
+
             <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
               <span className="chip px-3 py-1.5 text-sm font-bold">
                 {itemA.emoji} {itemA.name}
               </span>
-              <span className="font-extrabold">+</span>
+              <span className="font-extrabold" style={hint.directed ? { color: "var(--gold)" } : undefined}>
+                {hint.directed ? "→" : "+"}
+              </span>
               {revealFull ? (
                 <span className="chip px-3 py-1.5 text-sm font-bold">
                   {itemB.emoji} {itemB.name}
@@ -315,7 +366,7 @@ export function HintModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onPlacePair(hint.a, hint.b);
+                    onPlacePair(hint.a, hint.b, hint.directed);
                     onClose();
                   }}
                   className="flex-1 rounded-full py-2.5 text-sm font-extrabold"
@@ -332,7 +383,7 @@ export function HintModal({
   );
 }
 
-// ---------- Modal: Conquistas ----------
+// ---------- Modal: Conquistas (50 com abas por grupo) ----------
 
 export function AchievementsModal({
   save,
@@ -341,8 +392,13 @@ export function AchievementsModal({
   save: SaveData;
   onClose: () => void;
 }) {
-  const list = computeAchievements(save);
-  const unlocked = list.filter((a) => a.unlocked).length;
+  const [groupFilter, setGroupFilter] = useState<AchievementGroup | "todas">("todas");
+  const allList = computeAchievements(save);
+  const unlocked = allList.filter((a) => a.unlocked).length;
+  const list =
+    groupFilter === "todas"
+      ? allList
+      : allList.filter((a) => a.group === groupFilter);
 
   return (
     <div
@@ -355,7 +411,7 @@ export function AchievementsModal({
       <div
         role="dialog"
         aria-label="Conquistas"
-        className="settings-dialog pop-in max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl"
+        className="settings-dialog pop-in max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl"
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
@@ -367,7 +423,7 @@ export function AchievementsModal({
             🏆
           </span>
           <h2 className="flex-1 text-lg font-extrabold">
-            Conquistas ({unlocked}/{list.length})
+            Conquistas ({unlocked}/{allList.length})
           </h2>
           <button
             type="button"
@@ -377,6 +433,41 @@ export function AchievementsModal({
           >
             ✕
           </button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setGroupFilter("todas")}
+            className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+            style={{
+              background: groupFilter === "todas" ? "var(--accent)" : "var(--surface2)",
+              color: groupFilter === "todas" ? "var(--on-accent)" : "var(--dim)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            Todas · {unlocked}/{allList.length}
+          </button>
+          {ACHIEVEMENT_GROUPS.map((g) => {
+            const gItems = allList.filter((a) => a.group === g.id);
+            const gDone = gItems.filter((a) => a.unlocked).length;
+            const active = groupFilter === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGroupFilter(g.id)}
+                className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                style={{
+                  background: active ? "var(--accent)" : "var(--surface2)",
+                  color: active ? "var(--on-accent)" : "var(--dim)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                {g.emoji} {g.label} · {gDone}/{gItems.length}
+              </button>
+            );
+          })}
         </div>
 
         <div className="mt-4 space-y-2.5">
@@ -481,7 +572,7 @@ export function SettingsModal({
     const json = JSON.stringify(
       {
         jogo: "∞ Infinity Creator ∞",
-        versao: 2,
+        versao: "2.3",
         slot,
         exportadoEm: new Date().toISOString(),
         data,
@@ -547,7 +638,7 @@ export function SettingsModal({
 
         {/* Preferências v2 */}
         <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
-          Experiência v2
+          Experiência v2.3
         </h3>
         <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
@@ -806,6 +897,7 @@ export function SettingsModal({
           <li><strong style={{ color: "var(--text)" }}>Zoom & Câmera:</strong> roda do mouse ou pinça com 2 dedos para zoom; botão do meio, setas ou arrastar o fundo (mobile) para mover; duplo clique no fundo reseta o zoom.</li>
           <li><strong style={{ color: "var(--text)" }}>Seleção múltipla & Undo:</strong> arraste no vazio no PC para selecionar vários chips (<kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd>, <kbd>Delete</kbd>) e <kbd>Ctrl+Z</kbd> para desfazer.</li>
           <li><strong style={{ color: "var(--text)" }}>Busca instantânea:</strong> comece a digitar qualquer letra ou <kbd>Ctrl+F</kbd>; <kbd>Esc</kbd> limpa/fecha.</li>
+          <li><strong style={{ color: "var(--text)" }}>Fusão Direcional (A → B):</strong> a ordem importa! Em pares especiais, arrastar A sobre B dá um resultado diferente de B sobre A (procure pelo aviso <em>🔄 Par Espelho!</em>).</li>
           <li><strong style={{ color: "var(--text)" }}>Fusões Orgânicas:</strong> fora do catálogo, o motor cruza os temas reais dos itens (sem empilhar nomes sem sentido).</li>
         </ul>
 
@@ -825,7 +917,7 @@ export function SettingsModal({
           >
             InfiniteCraftWiki
           </a>{" "}
-          (MIT), inspirado no Infinite Craft de Neal Agarwal. Ramo Brasil, motor de fusões orgânicas e recursos v2 são criação própria deste projeto.
+          (MIT), inspirado no Infinite Craft de Neal Agarwal. Ramo Brasil, Ramo Murim &amp; Cultivo, fusão direcional, motor orgânico e recursos v2.3 são criação própria deste projeto.
         </p>
         <p className="mt-2 text-xs font-extrabold italic" style={{ color: "var(--gold)" }}>
           *Created by Mlos*

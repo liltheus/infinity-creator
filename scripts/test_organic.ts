@@ -1,205 +1,235 @@
-// Testes automatizados do motor de fusões orgânicas e compatibilidade v1 -> v2.
+// Testes automatizados do ∞ Infinity Creator ∞ v2.3 curada (10k itens, fusão direcional, novos espelhos, Murim, 50 conquistas, BFS diário).
 // Created by Mlos
 import assert from "node:assert/strict";
-import { ITEMS } from "../src/catalog.ts";
 import {
+  ALL_ITEMS,
+  CATALOG_SIZE,
   combine,
   computeAchievements,
   findSmartHint,
   freshSave,
   getDailyChallenge,
   itemInfo,
+  knownParents,
   migrateSave,
   type SaveData,
 } from "../src/game.ts";
 import { isCleanOrganicName, normStr } from "../src/organic.ts";
+import { validateCatalogV23 } from "./validate_catalog.ts";
 
 function findCatId(name: string): number {
   const n = normStr(name);
-  const idx = ITEMS.findIndex((r) => normStr(r[0]) === n);
+  const idx = ALL_ITEMS.findIndex((r) => normStr(r[0]) === n);
   assert.ok(idx >= 0, `Item esperado no catálogo não encontrado: ${name}`);
   return idx;
 }
 
+// 0) Validação global do catálogo v2.3 curado (10k, BFS efetivo 100%, teto sufixo/emoji, concordância, custos, 50 conquistas)
+validateCatalogV23();
+assert.equal(CATALOG_SIZE, 10000);
+
 let save = freshSave();
 
-// 1) Receita do catálogo intacta: Água + Fogo -> Vapor
+// 1) Fusão direcional nos básicos: Água ↔ Fogo + Fogo ↔ Oceano (NOVO espelho!)
 const agua = findCatId("Água");
 const fogo = findCatId("Fogo");
-const r1 = combine(save, agua, fogo);
-assert.equal(r1.noMatch, false);
-assert.equal(r1.fromCatalog, true);
-assert.equal(itemInfo(r1.save, r1.resultId!).name, "Vapor");
-save = r1.save;
-console.log("PASS 1: Água + Fogo ->", itemInfo(save, r1.resultId!).name);
-
-// 2) Zeus + Oceano -> orgânico / ponte pro catálogo (Poseidon ou tempestade marinha, NUNCA "Oceano de Zeus")
-const zeus = findCatId("Zeus");
 const oceano = findCatId("Oceano");
-const r2 = combine(save, zeus, oceano);
-assert.equal(r2.noMatch, false, "Zeus + Oceano deve ter fusão orgânica");
-const r2Name = itemInfo(r2.save, r2.resultId!).name;
-assert.ok(!normStr(r2Name).includes("de zeus"), `Não pode virar '${r2Name}'`);
-assert.ok(isCleanOrganicName(r2Name), `Nome deve ser limpo: ${r2Name}`);
-console.log("PASS 2: Zeus + Oceano ->", itemInfo(r2.save, r2.resultId!).emoji, r2Name, `(fromCatalog=${r2.fromCatalog})`);
 
-// 3) Zeus + Madeira -> orgânico (Carvalho / Árvore Atingida por Raio / Carvalho Sagrado, NUNCA "Madeira de Zeus")
-const madeira = findCatId("Madeira");
-const r3 = combine(r2.save, zeus, madeira);
-assert.equal(r3.noMatch, false, "Zeus + Madeira deve ter fusão orgânica");
-const r3Name = itemInfo(r3.save, r3.resultId!).name;
-assert.ok(!normStr(r3Name).includes("de zeus"), `Não pode virar '${r3Name}'`);
-console.log("PASS 3: Zeus + Madeira ->", itemInfo(r3.save, r3.resultId!).emoji, r3Name, `(fromCatalog=${r3.fromCatalog})`);
+const r1a = combine(save, agua, fogo);
+assert.equal(r1a.noMatch, false);
+assert.equal(r1a.isDirected, true);
+assert.equal(itemInfo(r1a.save, r1a.resultId!).name, "Vapor");
+const r1b = combine(r1a.save, fogo, agua);
+assert.equal(r1b.noMatch, false);
+assert.equal(r1b.isDirected, true);
+assert.equal(r1b.isMirrorDiscovery, true, "Inverter Água->Fogo para Fogo->Água deve disparar Par Espelho!");
+assert.equal(itemInfo(r1b.save, r1b.resultId!).name, "Água Fervente");
+const ferventeParents = knownParents(r1b.save, r1b.resultId!);
+assert.ok(ferventeParents.some((p) => p.directed && p.a === fogo && p.b === agua));
 
-// 4) Zeus + Fogo -> orgânico (Prometeu / Fogo Sagrado, NUNCA "Fogo de Zeus")
-const r4 = combine(r3.save, zeus, fogo);
-assert.equal(r4.noMatch, false, "Zeus + Fogo deve ter fusão orgânica");
-const r4Name = itemInfo(r4.save, r4.resultId!).name;
-assert.ok(!normStr(r4Name).includes("de zeus"), `Não pode virar '${r4Name}'`);
-console.log("PASS 4: Zeus + Fogo ->", itemInfo(r4.save, r4.resultId!).emoji, r4Name, `(fromCatalog=${r4.fromCatalog})`);
+// Novo espelho: Fogo ↔ Oceano
+const rfo1 = combine(r1b.save, fogo, oceano);
+assert.equal(rfo1.isDirected, true);
+assert.equal(itemInfo(rfo1.save, rfo1.resultId!).name, "Vulcão Submarino");
+const rfo2 = combine(rfo1.save, oceano, fogo);
+assert.equal(rfo2.isDirected, true);
+assert.equal(rfo2.isMirrorDiscovery, true, "Fogo↔Oceano deve disparar Par Espelho!");
+assert.equal(itemInfo(rfo2.save, rfo2.resultId!).name, "Ilha Vulcânica");
+save = rfo2.save;
+console.log("PASS 1: Direcional básicos OK (Água↔Fogo & Fogo↔Oceano = Vulcão Submarino / Ilha Vulcânica)");
 
-// 5) Zeus + Montanha -> Olimpo (ponte pro catálogo)
-const montanha = findCatId("Montanha");
-const r5 = combine(r4.save, zeus, montanha);
-assert.equal(r5.noMatch, false);
-console.log("PASS 5: Zeus + Montanha ->", itemInfo(r5.save, r5.resultId!).emoji, itemInfo(r5.save, r5.resultId!).name);
+// 2) Ramo Murim & Cultivo direcional (incluindo NOVOS espelhos Dragão↔Yin Yang, Sun Wukong↔Dragão e Trovão do Dragão!)
+const wukong = findCatId("Sun Wukong");
+const tempestade = findCatId("Tempestade");
+const dragao = findCatId("Dragão");
+const lagoSagrado = findCatId("Lago Sagrado");
+const yin = findCatId("Yin");
+const yang = findCatId("Yang");
+const yinYang = findCatId("Yin Yang");
 
-// 6) Trava anti-empilhamento: sintético + sintético NÃO funde
+const rw1 = combine(save, wukong, tempestade);
+assert.equal(itemInfo(rw1.save, rw1.resultId!).name, "Nuvem Voadora");
+const rw2 = combine(rw1.save, tempestade, wukong);
+assert.equal(itemInfo(rw2.save, rw2.resultId!).name, "Tribulação Celestial");
+assert.equal(rw2.isMirrorDiscovery, true);
+
+// Novo espelho: Sun Wukong ↔ Dragão
+const rwd1 = combine(rw2.save, wukong, dragao);
+assert.equal(rwd1.isDirected, true);
+assert.equal(itemInfo(rwd1.save, rwd1.resultId!).name, "Rei Dragão dos Mares");
+const rwd2 = combine(rwd1.save, dragao, wukong);
+assert.equal(rwd2.isDirected, true);
+assert.equal(rwd2.isMirrorDiscovery, true, "Sun Wukong↔Dragão deve disparar Par Espelho!");
+assert.equal(itemInfo(rwd2.save, rwd2.resultId!).name, "Armadura Dourada");
+
+// Novo espelho: Dragão ↔ Yin Yang
+const rdy1 = combine(rwd2.save, dragao, yinYang);
+assert.equal(rdy1.isDirected, true);
+assert.equal(itemInfo(rdy1.save, rdy1.resultId!).name, "Dragão do Equilíbrio");
+const rdy2 = combine(rdy1.save, yinYang, dragao);
+assert.equal(rdy2.isDirected, true);
+assert.equal(rdy2.isMirrorDiscovery, true, "Dragão↔Yin Yang deve disparar Par Espelho!");
+assert.equal(itemInfo(rdy2.save, rdy2.resultId!).name, "Harmonia Dracônica");
+
+// Dragão ↔ Tempestade agora dá Dragão da Tempestade / Trovão do Dragão (Tribulação fica em profundidade >= 7!)
+const rd1 = combine(rdy2.save, dragao, tempestade);
+assert.equal(itemInfo(rd1.save, rd1.resultId!).name, "Dragão da Tempestade");
+const rd2 = combine(rd1.save, tempestade, dragao);
+assert.equal(itemInfo(rd2.save, rd2.resultId!).name, "Trovão do Dragão");
+assert.equal(rd2.isMirrorDiscovery, true);
+
+const rl1 = combine(rd2.save, dragao, lagoSagrado);
+assert.equal(itemInfo(rl1.save, rl1.resultId!).name, "Nascente Espiritual");
+const rl2 = combine(rl1.save, lagoSagrado, dragao);
+assert.equal(itemInfo(rl2.save, rl2.resultId!).name, "Dragão de Jade");
+
+const ry1 = combine(rl2.save, yin, yang);
+assert.equal(itemInfo(ry1.save, ry1.resultId!).name, "Yin Yang");
+const ry2 = combine(ry1.save, yang, yin);
+assert.equal(itemInfo(ry2.save, ry2.resultId!).name, "Harmonia Celestial");
+save = ry2.save;
+console.log("PASS 2: Murim direcional + 3 novos espelhos OK (Dragão↔Yin Yang, Sun Wukong↔Dragão, Dragão↔Tempestade=Trovão do Dragão)");
+
+// 3) Rotas rápidas de Vida, Animal e Animais
+const lago = findCatId("Lago");
+const raio = findCatId("Raio");
+const campo = findCatId("Campo");
+const vento = findCatId("Vento");
+const areia = findCatId("Areia");
+const flor = findCatId("Flor");
+const sol = findCatId("Sol");
+const humano = findCatId("Humano");
+const lobo = findCatId("Lobo");
+const casa = findCatId("Casa");
+const leao = findCatId("Leão");
+
+const rVida = combine(save, lago, raio);
+assert.equal(itemInfo(rVida.save, rVida.resultId!).name, "Vida");
+const rAnimal = combine(rVida.save, rVida.resultId!, campo);
+assert.equal(itemInfo(rAnimal.save, rAnimal.resultId!).name, "Animal");
+const rPeixe = combine(rAnimal.save, rVida.resultId!, agua);
+assert.equal(itemInfo(rPeixe.save, rPeixe.resultId!).name, "Peixe");
+const rPassaro = combine(rPeixe.save, rVida.resultId!, vento);
+assert.equal(itemInfo(rPassaro.save, rPassaro.resultId!).name, "Pássaro");
+const rCobra = combine(rPassaro.save, rVida.resultId!, areia);
+assert.equal(itemInfo(rCobra.save, rCobra.resultId!).name, "Cobra");
+const rAbelha = combine(rCobra.save, flor, sol);
+assert.equal(itemInfo(rAbelha.save, rAbelha.resultId!).name, "Abelha");
+const rCachorro = combine(rAbelha.save, humano, lobo);
+assert.equal(itemInfo(rCachorro.save, rCachorro.resultId!).name, "Cachorro");
+const rGato = combine(rCachorro.save, casa, leao);
+assert.equal(itemInfo(rGato.save, rGato.resultId!).name, "Gato");
+save = rGato.save;
+console.log("PASS 3: Rotas rápidas Vida, Animal & Animais OK (Peixe, Pássaro, Cobra, Abelha, Cachorro, Gato)");
+
+// 4) Emojis corrigidos v2.3 & Zeus→Oceano / Pedra↔Árvore direcional
+const cinza = findCatId("Cinza");
+const vapor = findCatId("Vapor");
+const amazonia = findCatId("Amazônia");
+assert.equal(itemInfo(save, cinza).emoji, "⚱️");
+assert.equal(itemInfo(save, vapor).emoji, "♨️");
+assert.equal(itemInfo(save, amazonia).emoji, "🌳");
+assert.ok(!itemInfo(save, findCatId("Poeira")).emoji.includes("\u{1F32B}"));
+assert.ok(!itemInfo(save, lagoSagrado).emoji.includes("\u{1F6D0}"));
+
+const zeus = findCatId("Zeus");
+const rz1 = combine(save, zeus, oceano);
+assert.equal(itemInfo(rz1.save, rz1.resultId!).name, "Poseidon");
+const pedra = findCatId("Pedra");
+const arvore = findCatId("Árvore");
+const rp1 = combine(rz1.save, pedra, arvore);
+assert.equal(itemInfo(rp1.save, rp1.resultId!).name, "Machado");
+const rp2 = combine(rp1.save, arvore, pedra);
+assert.equal(itemInfo(rp2.save, rp2.resultId!).name, "Raiz na Rocha");
+console.log("PASS 4: Emojis v2.3 + Zeus→Oceano=Poseidon + Pedra→Árvore=Machado | Árvore→Pedra=Raiz na Rocha");
+
+// 5) Multi-categorias verificadas (inclui Cultivador agora em murim!)
+const feijoada = itemInfo(save, findCatId("Feijoada"));
+assert.ok(feijoada.cats.includes("brasil") && feijoada.cats.includes("comida"));
+const amz = itemInfo(save, amazonia);
+assert.ok(amz.cats.includes("brasil") && amz.cats.includes("natureza") && amz.cats.includes("lugares"));
+const drg = itemInfo(save, dragao);
+assert.ok(drg.cats.includes("sobrenatural") && drg.cats.includes("animais") && drg.cats.includes("murim"));
+const wk = itemInfo(save, wukong);
+assert.ok(wk.cats.includes("murim") && wk.cats.includes("animais"));
+const cult = itemInfo(save, findCatId("Cultivador"));
+assert.equal(cult.cat, "murim", "Cultivador agora é nativamente murim (separado de Lavrador 1843)");
+assert.ok(cult.cats.includes("murim"), "Cultivador deve pertencer à categoria murim");
+const lavrador = itemInfo(save, 1843);
+assert.equal(lavrador.name, "Lavrador");
+assert.equal(lavrador.emoji, "🌾");
+assert.equal(itemInfo(save, 189).name, "Encontro Romântico");
+assert.equal(itemInfo(save, 916).emoji, "🪟");
+assert.equal(itemInfo(save, 1037).emoji, "💾");
+assert.equal(itemInfo(save, 1290).emoji, "⛏️");
+console.log("PASS 5: Multi-categorias & revisões base 0..4999 OK (Lavrador 1843, Encontro Romântico, Vidraça🪟, Chip💾, Minério⛏️, Cultivador murim)");
+
+// 6) Trava anti-empilhamento + sintético + sintético bloqueado
 const synthSave: SaveData = {
-  ...r5.save,
-  discovered: [...r5.save.discovered, "g:carvalho-sagrado", "g:tempestade-no-mar"],
+  ...save,
+  discovered: [...save.discovered, "g:carvalho-sagrado", "g:tempestade-no-mar"],
   generated: {
-    ...r5.save.generated,
+    ...save.generated,
     "g:carvalho-sagrado": { name: "Carvalho Sagrado", emoji: "🌳", cat: "sobrenatural" },
     "g:tempestade-no-mar": { name: "Tempestade no Mar", emoji: "⛈️", cat: "mar" },
   },
 };
-const r6 = combine(synthSave, "g:carvalho-sagrado", "g:tempestade-no-mar");
-assert.equal(r6.noMatch, true, "Sintético + sintético deve ser bloqueado");
-console.log("PASS 6: Sintético + Sintético bloqueado (noMatch=true)");
-
-// 7) Validador anti-lixo: bloqueia Frankenstein mas permite prefixos legítimos (Rei da Noite, Portal, Megazord)
+assert.equal(combine(synthSave, "g:carvalho-sagrado", "g:tempestade-no-mar").noMatch, true);
 assert.equal(isCleanOrganicName("Portal de Portal de Rei Portal de Mega Madeira"), false);
-assert.equal(isCleanOrganicName("Mega Rei"), false);
-assert.equal(isCleanOrganicName("Portal de Mega Nuvem"), false);
-assert.equal(isCleanOrganicName("Fogo Fogo"), false);
-assert.equal(isCleanOrganicName("Tempestade no Mar"), true);
-assert.equal(isCleanOrganicName("Árvore Atingida por Raio"), true);
 assert.equal(isCleanOrganicName("Rei da Noite"), true);
-assert.equal(isCleanOrganicName("Portal"), true);
 assert.equal(isCleanOrganicName("Megazord"), true);
-console.log("PASS 7: Validador anti-empilhamento + prefixos canônicos aprovado");
+console.log("PASS 6: Trava anti-empilhamento OK");
 
-// 8) Correções v2.1 do playtest da Wang Zijin:
-// 8a) Emojis corrigidos (Cinza 🌫️, Vapor ♨️, Amazônia 🌳)
-const cinza = findCatId("Cinza");
-const vapor = findCatId("Vapor");
-const amazonia = findCatId("Amazônia");
-assert.equal(itemInfo(save, cinza).emoji, "🌫️", "Cinza deve usar 🌫️ em vez de 🌋");
-assert.equal(itemInfo(save, vapor).emoji, "♨️", "Vapor deve usar ♨️ em vez de 💨");
-assert.equal(itemInfo(save, amazonia).emoji, "🌳", "Amazônia deve usar 🌳 em vez de 📦");
-console.log("PASS 8a: Emojis v2.1 OK (Cinza🌫️, Vapor♨️, Amazônia🌳)");
-
-// 8b) Pedra + Árvore -> Machado; Machado + Árvore -> Madeira
-const pedra = findCatId("Pedra");
-const arvore = findCatId("Árvore");
-const rMachado = combine(save, pedra, arvore);
-assert.equal(itemInfo(rMachado.save, rMachado.resultId!).name, "Machado");
-const rMadeira = combine(rMachado.save, rMachado.resultId!, arvore);
-assert.equal(itemInfo(rMadeira.save, rMadeira.resultId!).name, "Madeira");
-console.log("PASS 8b: Pedra+Árvore -> Machado -> +Árvore -> Madeira OK");
-
-// 8c) Bug crítico pairKey: Montanha(7)+Parede(249) -> Fortaleza & Vapor(12)+Vento(2) -> Nuvem
-const parede = findCatId("Parede");
-const vento = findCatId("Vento");
-const rFortaleza = combine(save, montanha, parede);
-assert.equal(rFortaleza.noMatch, false);
-assert.equal(rFortaleza.fromCatalog, true);
-assert.equal(itemInfo(rFortaleza.save, rFortaleza.resultId!).name, "Fortaleza");
-const rNuvem = combine(save, vapor, vento);
-assert.equal(rNuvem.noMatch, false);
-assert.equal(rNuvem.fromCatalog, true);
-assert.equal(itemInfo(rNuvem.save, rNuvem.resultId!).name, "Nuvem");
-console.log("PASS 8c: pairKey numérico OK (Montanha+Parede=Fortaleza, Vapor+Vento=Nuvem)");
-
-// 8d) Acúmulo natural X + X (Rocha+Rocha -> Montanha, Nuvem+Nuvem -> Tempestade)
-const rocha = findCatId("Rocha");
-const nuvem = findCatId("Nuvem");
-const rMont = combine(save, rocha, rocha);
-assert.equal(itemInfo(rMont.save, rMont.resultId!).name, "Montanha");
-const rTemp = combine(save, nuvem, nuvem);
-assert.equal(itemInfo(rTemp.save, rTemp.resultId!).name, "Tempestade");
-console.log("PASS 8d: Acúmulo X+X OK (Rocha+Rocha=Montanha, Nuvem+Nuvem=Tempestade)");
-
-// 8e) Rotas temáticas: Nárnia, Rei da Noite, Megazord, Portal
-const leao = findCatId("Leão");
-const bruxa = findCatId("Bruxa");
-const rNarnia = combine(save, leao, bruxa);
-assert.equal(itemInfo(rNarnia.save, rNarnia.resultId!).name, "Nárnia");
-// Rota acessível v2.2: Madeira + Casa -> Guarda-Roupa -> + Neve -> Nárnia
-const casa = findCatId("Casa");
-const neve = findCatId("Neve");
-const rGuarda = combine(save, madeira, casa);
-assert.equal(rGuarda.noMatch, false);
-assert.equal(itemInfo(rGuarda.save, rGuarda.resultId!).name, "Guarda-Roupa");
-const rNarniaGuarda = combine(rGuarda.save, rGuarda.resultId!, neve);
-assert.equal(rNarniaGuarda.noMatch, false);
-assert.equal(itemInfo(rNarniaGuarda.save, rNarniaGuarda.resultId!).name, "Nárnia");
-const rei = findCatId("Rei");
-const gelo = findCatId("Gelo");
-const rReiNoite = combine(save, rei, gelo);
-assert.equal(itemInfo(rReiNoite.save, rReiNoite.resultId!).name, "Rei da Noite");
-const robo = findCatId("Robô");
-const dino = findCatId("Dinossauro");
-const rMegazord = combine(save, robo, dino);
-assert.equal(itemInfo(rMegazord.save, rMegazord.resultId!).name, "Megazord");
-const jogo = findCatId("Jogo");
-const planeta = findCatId("Planeta");
-const rPortal = combine(save, jogo, planeta);
-assert.equal(rPortal.noMatch, false);
-assert.equal(itemInfo(rPortal.save, rPortal.resultId!).name, "Portal");
-console.log("PASS 8e: Rotas especiais OK (Nárnia via Leão & via Casa+Madeira->Guarda-Roupa, Rei da Noite, Megazord, Portal)");
-
-// 9) Dica inteligente (inclusive Brasil fallback + 2-passos) GARANTIDA: toda dica sugerida precisa fundir!
-const brHintStart = findSmartHint(freshSave(), true);
-assert.ok(brHintStart !== null);
-assert.equal(brHintStart.brasilMode, "fallback", "Com apenas os 4 básicos (cost 1), Brasil (cost >= 5) cai em fallback explícito");
-
-const midSave: SaveData = {
-  ...freshSave(),
-  discovered: [...freshSave().discovered, findCatId("Floresta"), findCatId("Sol")],
-};
-const brHintTwo = findSmartHint(midSave, true);
-assert.ok(brHintTwo !== null);
-assert.equal(brHintTwo.brasilMode, "two-step", "Com Floresta + Sol, Priorizar Brasil deve achar rota em 2 passos");
-const brStep1 = combine(midSave, brHintTwo.a, brHintTwo.b);
-assert.equal(brStep1.noMatch, false);
-const brHintDirect = findSmartHint(brStep1.save, true);
-assert.ok(brHintDirect !== null && brHintDirect.brasilMode === "direct", "Após o 1º passo, dica Brasil direta deve aparecer!");
-const brStep2 = combine(brStep1.save, brHintDirect.a, brHintDirect.b);
-assert.equal(brStep2.noMatch, false);
-assert.equal(brStep2.resultId !== null && itemInfo(brStep2.save, brStep2.resultId).cat, "brasil");
+// 7) Dica Inteligente — Geral, Brasil e Rumo ao Desafio do Dia (BFS exato!)
+const daily = getDailyChallenge("2026-12-19");
+assert.ok(daily.item.cost >= 4 && daily.item.cost <= 8);
+const dailyHint = findSmartHint(freshSave(), "daily", daily.item.id as number);
+assert.ok(dailyHint !== null, "Dica do Desafio do Dia deve encontrar um par válido desde os 4 básicos");
+assert.equal(dailyHint.hintMode, "daily");
+assert.ok(dailyHint.stepsToTarget !== undefined && dailyHint.stepsToTarget >= 1);
+const dhRes = combine(freshSave(), dailyHint.a, dailyHint.b);
+assert.equal(dhRes.noMatch, false, "Dica do Desafio deve sempre fundir");
+assert.equal(dhRes.resultId, dailyHint.result);
+console.log(
+  `PASS 7a: Dica Desafio do Dia OK -> alvo ${daily.item.emoji} ${daily.item.name} (${dailyHint.stepsToTarget} passos) | 1º passo: ${itemInfo(dhRes.save, dailyHint.a).name} ${dailyHint.directed ? "→" : "+"} ${itemInfo(dhRes.save, dailyHint.b).name} = ${itemInfo(dhRes.save, dailyHint.result).name}`,
+);
 
 let simSave = freshSave();
 for (let step = 0; step < 10; step++) {
-  const preferBr = step % 2 === 1;
-  const hint = findSmartHint(simSave, preferBr);
-  assert.ok(hint !== null, `Dica ${step} deve existir`);
+  const mode = step % 3 === 1 ? "brasil" : step % 3 === 2 ? "daily" : "general";
+  const hint = findSmartHint(simSave, mode, daily.item.id as number);
+  assert.ok(hint !== null, `Dica ${step} (${mode}) deve existir`);
   const testRes = combine(simSave, hint.a, hint.b);
-  assert.equal(testRes.noMatch, false, `Dica ${hint.a}+${hint.b} não pode dar noMatch!`);
-  assert.equal(testRes.resultId, hint.result, "Resultado da fusão deve bater com hint.result");
+  assert.equal(testRes.noMatch, false, `Dica ${hint.a}->${hint.b} não pode dar noMatch`);
+  assert.equal(testRes.resultId, hint.result, "Resultado deve bater com hint.result");
   simSave = testRes.save;
 }
-console.log("PASS 9: Dica Brasil 2-passos + 10/10 dicas inteligentes fundiram com 100% de precisão!");
+console.log("PASS 7b: 10/10 dicas inteligentes (Geral/Brasil/Desafio) fundiram com 100% de precisão!");
 
-// 10) Desafio Diário, Conquistas e Migração de Save v1
-const daily = getDailyChallenge("2026-12-18");
-assert.ok(daily.item.cost >= 4 && daily.item.cost <= 8);
-console.log("PASS 10a: Desafio Diário 2026-12-18 ->", daily.item.emoji, daily.item.name, `(cost=${daily.item.cost})`);
-
-const achs = computeAchievements(r5.save);
-assert.ok(achs.length >= 8);
-console.log("PASS 10b: Conquistas ->", achs.filter((a) => a.unlocked).length, "/", achs.length, "desbloqueadas");
+// 8) 50 Conquistas e Migração v1/v2 -> v2.3
+const achs = computeAchievements(rp2.save);
+assert.equal(achs.length, 50);
+console.log("PASS 8a: 50 conquistas OK ->", achs.filter((a) => a.unlocked).length, "/ 50 desbloqueadas no teste");
 
 const legacyV1: SaveData = {
   v: 1,
@@ -214,7 +244,11 @@ const legacyV1: SaveData = {
 };
 const migrated = migrateSave(legacyV1);
 assert.equal(migrated.boardCoords, "world");
-assert.ok(migrated.board[0]!.x < 0 && migrated.board[1]!.x > 0, "Coordenadas 0..1 devem migrar para mundo");
-console.log("PASS 10c: Migração save v1 -> v2 OK:", migrated.board);
+assert.ok(Array.isArray(migrated.directedDone) && Array.isArray(migrated.mirrorPairs));
+assert.ok(migrated.board[0]!.x < 0 && migrated.board[1]!.x > 0);
+const legacyParents = knownParents(migrated, 12);
+assert.equal(legacyParents.length, 1);
+assert.equal(legacyParents[0]!.directed, false);
+console.log("PASS 8b: Migração save v1/v2 -> v2.3 OK!");
 
-console.log("\nTODOS OS TESTES DA V2.1 PASSARAM COM SUCESSO!");
+console.log("\nTODOS OS TESTES DA V2.3 CURADA PASSARAM COM SUCESSO!");

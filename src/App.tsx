@@ -23,6 +23,7 @@ import {
   todayDateKey,
   type BoardChip,
   type CameraState,
+  type HintMode,
   type ItemId,
   type ItemInfo,
   type SaveData,
@@ -175,7 +176,7 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  const [hintBrasil, setHintBrasil] = useState(false);
+  const [hintMode, setHintMode] = useState<HintMode>("general");
   const [showBoardMenu, setShowBoardMenu] = useState(false);
 
   // Refs
@@ -412,9 +413,19 @@ export function App() {
     [pushUndo, updateActiveSave],
   );
 
-  // Executar fusão de dois itens
+  // Executar fusão direcional (aId arrastado -> bId alvo)
   const performMerge = useCallback(
-    (aId: ItemId, bId: ItemId, pos: { x: number; y: number }, consumeUids: string[]) => {
+    (
+      aId: ItemId,
+      bId: ItemId,
+      pos: { x: number; y: number },
+      consumeUids: string[],
+      bounceOpts?: {
+        draggedUid: string;
+        initialPos: { x: number; y: number };
+        targetCenter: { x: number; y: number };
+      },
+    ) => {
       const prevSave = slotsRef.current[activeSlotRef.current - 1] ?? freshSave();
       const prevAchUnlocked = new Set(
         computeAchievements(prevSave)
@@ -424,16 +435,43 @@ export function App() {
 
       const res = combine(prevSave, aId, bId);
 
-      // Sem reação temática (trava orgânica!)
+      // Fix #1 v2.3: em noMatch, NUNCA deixar o chip arrastado empilhado sobre o alvo!
       if (res.noMatch || res.resultId === null) {
         sound.playError();
+        if (bounceOpts) {
+          const dx = bounceOpts.initialPos.x - bounceOpts.targetCenter.x;
+          const dy = bounceOpts.initialPos.y - bounceOpts.targetCenter.y;
+          const len = Math.hypot(dx, dy);
+          const ux = len > 4 ? dx / len : 1;
+          const uy = len > 4 ? dy / len : 0;
+          const desiredX =
+            len > 110
+              ? bounceOpts.initialPos.x
+              : bounceOpts.targetCenter.x + ux * 142;
+          const desiredY =
+            len > 110
+              ? bounceOpts.initialPos.y
+              : bounceOpts.targetCenter.y + uy * 82;
+          const free = findFreeWorldPos(
+            prevSave.board,
+            desiredX,
+            desiredY,
+            new Set([bounceOpts.draggedUid]),
+          );
+          const bouncedBoard = prevSave.board.map((c) =>
+            c.uid === bounceOpts.draggedUid ? { ...c, x: free.x, y: free.y } : c,
+          );
+          updateActiveSave({ ...prevSave, board: bouncedBoard });
+        }
         setShakingUids(consumeUids);
         setTimeout(() => setShakingUids([]), 380);
-        showToast("Não reagiram — tente outra combinação!");
+        showToast("Não reagiram — tente outra combinação ou inverta a ordem!");
         return;
       }
 
       const info = itemInfo(res.save, res.resultId);
+      const draggedInfo = itemInfo(prevSave, aId);
+      const targetInfo = itemInfo(prevSave, bId);
       let nextSave = res.save;
 
       // Checa Desafio do Dia
@@ -476,6 +514,11 @@ export function App() {
       if (hitDaily) {
         sound.playDiscovery();
         showToast(`🏆 Desafio do Dia concluído: ${info.emoji} ${info.name}!`);
+      } else if (res.isMirrorDiscovery) {
+        sound.playDiscovery();
+        showToast(
+          `🔄 Par Espelho! ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}`,
+        );
       } else if (res.isNew) {
         if (res.fromOrganic) {
           sound.playDiscovery();
@@ -501,12 +544,18 @@ export function App() {
           showToast(
             res.fromOrganic
               ? `🌟 Criação única: ${info.emoji} ${info.name}!`
-              : `✨ Nova descoberta: ${info.emoji} ${info.name}!`,
+              : res.isDirected
+                ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}!`
+                : `✨ Nova descoberta: ${info.emoji} ${info.name}!`,
           );
         }
       } else {
         sound.playInstance();
-        showToast(`${info.emoji} ${info.name}`);
+        showToast(
+          res.isDirected
+            ? `➡️ ${draggedInfo.emoji} → ${targetInfo.emoji} = ${info.emoji} ${info.name}`
+            : `${info.emoji} ${info.name}`,
+        );
       }
 
       if (newlyUnlocked.length > 0 && !hitDaily) {
@@ -696,10 +745,21 @@ export function App() {
       if (target) {
         const midX = (primaryNow.x + target.x) / 2;
         const midY = (primaryNow.y + target.y) / 2;
-        performMerge(primaryNow.id, target.id, { x: midX, y: midY }, [
-          primaryNow.uid,
-          target.uid,
-        ]);
+        const initPos = d.initialPos.get(d.primaryUid) ?? {
+          x: target.x - 140,
+          y: target.y,
+        };
+        performMerge(
+          primaryNow.id,
+          target.id,
+          { x: midX, y: midY },
+          [primaryNow.uid, target.uid],
+          {
+            draggedUid: primaryNow.uid,
+            initialPos: initPos,
+            targetCenter: { x: target.x, y: target.y },
+          },
+        );
         return;
       }
     }
@@ -1177,7 +1237,9 @@ export function App() {
     const m = new Map<string, number>();
     for (const item of allDiscovered) {
       if (hiddenSet.has(String(item.id))) continue;
-      m.set(item.cat, (m.get(item.cat) ?? 0) + 1);
+      for (const c of item.cats) {
+        m.set(c, (m.get(c) ?? 0) + 1);
+      }
     }
     return m;
   }, [allDiscovered, hiddenSet]);
@@ -1192,7 +1254,7 @@ export function App() {
         if (isHid) return false;
       }
       if (onlyUnique && !item.generated) return false;
-      if (catFilter !== "todos" && item.cat !== catFilter) return false;
+      if (catFilter !== "todos" && !item.cats.includes(catFilter)) return false;
       if (q && !normalize(item.name).includes(q)) return false;
       return true;
     });
@@ -1244,10 +1306,17 @@ export function App() {
     [showToast, updateActiveSave],
   );
 
-  // Dica inteligente calculada sob demanda
+  // Dica inteligente calculada sob demanda (Geral / Ramo Brasil / Rumo ao Desafio do Dia)
   const currentHint = useMemo(
-    () => (showHint ? findSmartHint(currentSave, hintBrasil) : null),
-    [currentSave, hintBrasil, showHint],
+    () =>
+      showHint
+        ? findSmartHint(
+            currentSave,
+            hintMode,
+            typeof daily.item.id === "number" ? daily.item.id : undefined,
+          )
+        : null,
+    [currentSave, daily.item.id, hintMode, showHint],
   );
 
   // Preferências
@@ -1343,7 +1412,9 @@ export function App() {
           className="chip flex h-9 items-center gap-1 px-2.5 text-xs font-extrabold"
         >
           <span aria-hidden="true">🏆</span>
-          <span>{unlockedAchCount}</span>
+          <span>
+            {unlockedAchCount}/{achievements.length}
+          </span>
         </button>
 
         <button
@@ -1418,9 +1489,26 @@ export function App() {
               </span>
               <button
                 type="button"
+                title="Abrir dica rumo ao Desafio do Dia"
+                aria-label="Dica para o desafio do dia"
+                onClick={() => {
+                  setHintMode("daily");
+                  setShowHint(true);
+                }}
+                className="ml-0.5 rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                style={{
+                  background: "color-mix(in srgb, var(--gold) 22%, transparent)",
+                  border: "1px solid var(--gold)",
+                  color: "var(--gold)",
+                }}
+              >
+                💡 Dica
+              </button>
+              <button
+                type="button"
                 aria-label="Fechar desafio do dia"
                 onClick={dismissDailyToday}
-                className="ml-1 rounded-full px-1.5 py-0.5 text-[11px]"
+                className="ml-0.5 rounded-full px-1.5 py-0.5 text-[11px]"
                 style={{ color: "var(--dim)" }}
               >
                 ✕
@@ -1503,6 +1591,31 @@ export function App() {
                   {info.emoji}
                 </span>
                 <span>{info.name}</span>
+
+                {isTarget && (() => {
+                  const activeDragInfo = drawerDrag
+                    ? drawerDrag.item
+                    : dragRef.current && dragRef.current.uids.length === 1
+                      ? (() => {
+                          const dc = currentSave.board.find(
+                            (c) => c.uid === dragRef.current?.primaryUid,
+                          );
+                          return dc ? itemInfo(currentSave, dc.id) : null;
+                        })()
+                      : null;
+                  if (!activeDragInfo) return null;
+                  return (
+                    <span
+                      className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-lg"
+                      style={{
+                        background: "var(--gold)",
+                        color: "#1b1200",
+                      }}
+                    >
+                      {activeDragInfo.emoji} → {info.emoji}
+                    </span>
+                  );
+                })()}
 
                 {fx && (
                   <span
@@ -2070,20 +2183,24 @@ export function App() {
       {showHint && (
         <HintModal
           hint={currentHint}
-          preferBrasil={hintBrasil}
-          onToggleBrasil={() => setHintBrasil((v) => !v)}
-          onPlacePair={(a, b) => {
+          hintMode={hintMode}
+          dailyItem={daily.item}
+          onChangeMode={setHintMode}
+          onPlacePair={(a, b, directed) => {
             const cam = cameraRef.current;
             const cx = Math.round(-cam.x / cam.zoom);
             const cy = Math.round(-cam.y / cam.zoom);
             const added = addItemsToBoard([
-              { id: a, pos: { x: cx - 88, y: cy } },
-              { id: b, pos: { x: cx + 88, y: cy } },
+              { id: a, pos: { x: cx - 96, y: cy } },
+              { id: b, pos: { x: cx + 96, y: cy } },
             ]);
             if (added.length === 2) {
-              // Deixa desselecionado para o jogador já arrastar 1 chip direto sobre o outro
               setSelectedUids([]);
-              showToast("Os dois itens da dica foram colocados lado a lado — arraste um sobre o outro!");
+              showToast(
+                directed
+                  ? `A ordem importa! Arraste ${itemInfo(currentSave, a).emoji} sobre ${itemInfo(currentSave, b).emoji}!`
+                  : "Os dois itens da dica foram colocados lado a lado — arraste um sobre o outro!",
+              );
             }
           }}
           onClose={() => setShowHint(false)}

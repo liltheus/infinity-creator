@@ -1,6 +1,7 @@
-// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.
+// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.3.
 // Created by Mlos
 import { ITEMS } from "./catalog";
+import { CLEANUP_OVERRIDES, ITEMS_V23 } from "./expansion_v23";
 
 export interface OrganicInputItem {
   id: number | string;
@@ -48,7 +49,7 @@ function hashPair(s: string): number {
   return h >>> 0;
 }
 
-// Índice reverso do catálogo (nome normalizado -> índice no ITEMS)
+// Índice reverso do catálogo completo de 10.000 itens (nome normalizado -> índice)
 let _catalogByNorm: Map<string, number> | null = null;
 export function getCatalogByNorm(): Map<string, number> {
   if (!_catalogByNorm) {
@@ -56,8 +57,15 @@ export function getCatalogByNorm(): Map<string, number> {
     for (let i = 0; i < ITEMS.length; i++) {
       const row = ITEMS[i];
       if (!row) continue;
-      const key = normStr(row[0]);
+      const name = CLEANUP_OVERRIDES[i]?.name ?? row[0];
+      const key = normStr(name);
       if (!_catalogByNorm.has(key)) _catalogByNorm.set(key, i);
+    }
+    for (let j = 0; j < ITEMS_V23.length; j++) {
+      const row = ITEMS_V23[j];
+      if (!row) continue;
+      const key = normStr(row[0]);
+      if (!_catalogByNorm.has(key)) _catalogByNorm.set(key, ITEMS.length + j);
     }
   }
   return _catalogByNorm;
@@ -146,7 +154,9 @@ type Trait =
   | "veneno"
   | "ouro"
   | "humano"
-  | "festa";
+  | "festa"
+  | "murim"
+  | "qi";
 
 // Entidades específicas (match exato no nome normalizado)
 const ENTITY_TRAITS: Record<string, Trait[]> = {
@@ -199,6 +209,19 @@ const ENTITY_TRAITS: Record<string, Trait[]> = {
   curupira: ["brasil", "arvore", "fogo", "mitologia"],
   iara: ["brasil", "agua", "mar", "musica", "mitologia"],
   boitata: ["brasil", "fogo", "animal", "mitologia"],
+  "sun wukong": ["murim", "mitologia", "animal", "tempestade", "guerra"],
+  "yin yang": ["murim", "qi", "sombra", "luz"],
+  yin: ["murim", "qi", "sombra"],
+  yang: ["murim", "qi", "luz", "sol"],
+  tao: ["murim", "qi", "mitologia"],
+  dao: ["murim", "qi", "mitologia"],
+  "lago sagrado": ["murim", "agua", "magia", "qi"],
+  qi: ["murim", "qi", "magia"],
+  murim: ["murim", "guerra"],
+  cultivo: ["murim", "qi"],
+  cultivador: ["murim", "qi", "humano"],
+  seita: ["murim", "cidade"],
+  imortal: ["murim", "qi", "tempo"],
 };
 
 // Palavras-chave (substring/token no nome normalizado)
@@ -452,6 +475,21 @@ const TOKEN_TRAITS: Record<string, Trait[]> = {
   deus: ["deus", "mitologia"],
   deusa: ["deus", "mitologia"],
   titan: ["deus", "mitologia"],
+  // Murim & Cultivo
+  qi: ["murim", "qi"],
+  dantian: ["murim", "qi"],
+  cultivo: ["murim", "qi"],
+  cultivador: ["murim", "qi", "humano"],
+  seita: ["murim"],
+  shaolin: ["murim", "guerra"],
+  wudang: ["murim", "montanha"],
+  imortal: ["murim", "tempo"],
+  pilula: ["murim", "comida"],
+  lotus: ["murim", "planta"],
+  jade: ["murim", "pedra"],
+  talisma: ["murim", "magia"],
+  tribulacao: ["murim", "tempestade", "raio"],
+  ascensao: ["murim", "ceu"],
   tita: ["deus", "mitologia"],
 };
 
@@ -468,6 +506,7 @@ const CAT_SECONDARY_TRAITS: Record<string, Trait[]> = {
   "cultura-pop": ["arte"],
   abstratos: ["tempo"],
   brasil: ["brasil"],
+  murim: ["murim", "qi"],
 };
 
 export interface ExtractedTraits {
@@ -1383,6 +1422,61 @@ const ORGANIC_RULES: OrganicRule[] = [
     organic: [
       { name: "Navegador", emoji: "🧭", cat: "mar" },
       { name: "Mergulhador Abissal", emoji: "🤿", cat: "mar" },
+    ],
+  },
+  // ---- Murim & Cultivo ----
+  {
+    a: "murim",
+    b: "tempestade",
+    preferCatalog: ["Tribulação Celestial", "Nuvem Voadora", "Dragão da Tempestade", "Domínio do Trovão"],
+    organic: [
+      { name: "Raio da Tribulação", emoji: "⛈️", cat: "murim" },
+      { name: "Tormenta de Qi", emoji: "🌀", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "guerra",
+    preferCatalog: ["Lâmina de Qi", "Espada Espiritual", "Palma do Dragão", "Punho do Trovão"],
+    organic: [
+      { name: "Aura Marcial", emoji: "💫", cat: "murim" },
+      { name: "Golpe de Qi", emoji: "💥", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "dragao",
+    preferCatalog: ["Dragão Celestial", "Dragão de Jade", "Palma do Dragão", "Respiração do Dragão"],
+    organic: [
+      { name: "Espírito do Dragão", emoji: "🐉", cat: "murim" },
+      { name: "Selo do Dragão", emoji: "🐲", cat: "murim" },
+    ],
+  },
+  {
+    a: "qi",
+    b: "planta",
+    preferCatalog: ["Ginseng Milenar", "Lótus de Jade", "Vale das Ervas", "Bambu Espiritual"],
+    organic: [
+      { name: "Erva Espiritual", emoji: "🌿", cat: "murim" },
+      { name: "Chá de Qi", emoji: "🍵", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "comida",
+    preferCatalog: ["Pílula de Cultivo", "Pílula da Longevidade", "Chá Espiritual", "Sopa Espiritual"],
+    organic: [
+      { name: "Elixir Marcial", emoji: "🧪", cat: "murim" },
+      { name: "Fruto do Dao", emoji: "🍑", cat: "murim" },
+    ],
+  },
+  {
+    a: "murim",
+    b: "montanha",
+    preferCatalog: ["Wudang", "Monte Hua", "Sábio da Montanha", "Caverna da Meditação"],
+    organic: [
+      { name: "Pico dos Imortais", emoji: "⛰️", cat: "murim" },
+      { name: "Cume do Dao", emoji: "🏔️", cat: "murim" },
     ],
   },
 ];

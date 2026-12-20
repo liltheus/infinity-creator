@@ -1,64 +1,37 @@
-# ∞ Infinity Creator ∞
+# ∞ Infinity Creator ∞ v2.3
 
 *Created by Mlos*
 
 Jogo de combinar elementos em português, 100% offline, jogável direto no navegador (PC e celular) e compilado em um único `index.html` autossuficiente.
 
-## ▶️ Jogue agora
+## Novidades da v2.3 (curada e validada E2E)
 
-**https://liltheus.github.io/infinity-creator/**
+- **Catálogo dobrado e curado (5.000 → 10.000 itens exatos, zero matriz cartesiana):** 17 módulos lexicais curados em `scripts/lexicon_v23/*.mjs`, preservando os IDs `0..4999` (*append-only*) para total compatibilidade com saves v1/v2. Sufixo máximo `"de Jade"` (15), zero erros de concordância de gênero e zero `"Mega X"` não canônico.
+- **Alocador topológico 100% semântico:** `4.386` receitas primárias diretas + `608` fallbacks semânticos de domínio — **0 fallbacks aleatórios** e **0 ciclos desconectados**.
+- **🥋 Novo Ramo Murim & Cultivo (`364` primários + multi-categorias):** *Qi, Yang, Dantian, Cultivo, Cultivador, Murim, Dao, Seita, Nuvem Voadora, Tribulação Celestial, Dragão do Equilíbrio, Harmonia Dracônica, Rei Dragão dos Mares, Dragão da Tempestade, Trovão do Dragão, Dragão de Jade, Shaolin, Wudang, Monte Hua* e muito mais.
+- **🇧🇷 Ramo Brasil expandido (`901` primários + multi-categorias):** cidades, estados, serras, praias, pratos, folclore, música, fauna, flora e história do Brasil.
+- **➡️ Fusão Direcional (`A → B ≠ B → A`, `174` triplas):** o item arrastado é o agente/ação e o alvo é a base. Feedback visual `A → B` ao arrastar sobre um alvo, registro de ordem na tela de detalhes e toast especial *🔄 Par Espelho!* ao descobrir os dois sentidos.
+- **Custos exatos Dijkstra no grafo efetivo:** `Vida = 5`, `Animal = 6`, `Cobra = 4`, `Peixe = 4`, `Abelha = 4`, `Cachorro = 6`, `Gato = 6`, `Tribulação Celestial = 8`.
+- **🏆 50 Conquistas agrupadas:** abas *Escala*, *Brasil*, *Murim*, *Direcional*, *Temas* e *Maestria*.
+- **🎯 Dica Inteligente em 3 modos:** *Geral*, *🇧🇷 Brasil* e *🎯 Desafio do Dia* (BFS exato com passos restantes e botão *💡 Dica* no banner).
+- **Multi-categorias (`cats[]`):** `1.033` vínculos extras (ex.: *Feijoada* em Brasil + Comida; *Amazônia* em Brasil + Natureza + Lugares; *Dragão* em Sobrenatural + Animais + Murim).
+- **Revisão da base `0..4999` & emojis:** `Lavrador (1843)` separado do novo `Cultivador` Murim, ~30 traduções/emojis corrigidos sem mudar índice, zero `U+1F32B`/`U+1F6D0` e `⚙️` reduzido de `358` → **`2`**.
+- **Correção anti-empilhamento (`noMatch` bounce) + Teste E2E real no Chrome (`scripts/test_e2e_ui.mjs`).**
 
-Comece com Água, Fogo, Vento e Terra. Arraste um item sobre outro para fundir e descobrir novos elementos: são **5.000 itens** e **42.992 receitas** em português, incluindo um **ramo Brasil com 94 itens** (Amazônia, Feijoada, Capoeira, Carnaval, capitais, folclore...). Três slots de save isolados, salvos no seu navegador, com exportar/importar JSON.
-
-## Versões
-
-| Versão | O que é |
-|---|---|
-| **v2.2** (atual, jogável na raiz) | Dica Inteligente com ponte em 2 passos pro Ramo Brasil, rota acessível rumo à Nárnia, chips da dica prontos pra fundir |
-| **v2.1** | Correções dos playtests: dica que funde de verdade, Pedra + Árvore = Machado, emojis corrigidos, acúmulos X+X, repulsão anti-sobreposição, prefixos legítimos |
-| **v2** | Motor de fusões orgânicas, sons, partículas, zoom/pan, descoberta rápida, Desafio do Dia, Conquistas, Dica Inteligente |
-| **v1** | Primeira versão: catálogo de 5.000 itens em português, ramo Brasil, 3 slots, temas (código original em [`v1-src-original/`](v1-src-original/)) |
-
-Histórico completo em [CHANGELOG.md](CHANGELOG.md).
-
-## Novidades da v2
-
-- **Motor de Fusões Orgânicas + Trava Anti-Empilhamento (`src/organic.ts`):**
-  - Pares fora das 42.992 receitas cruzam os domínios/temas reais dos itens e fazem ponte inteligente para o catálogo de 5.000 itens (ex.: `Zeus + Oceano -> Poseidon`, `Zeus + Fogo -> Prometeu`, `Zeus + Madeira -> Carvalho`).
-  - Trava dura contra empilhamentos sem sentido (nunca mais gera *"Oceano de Zeus"* ou *"Portal de Portal de Rei Portal de Mega Madeira"*). Prefixos que existem de verdade são liberados: Rei da Noite, Portal, Megazord.
-  - Quando dois itens não têm relação temática real, o jogo avisa de forma limpa sem inventar lixo.
-- **Constelação Interativa (`src/components/ParticlesCanvas.tsx`):** fundo animado em `<canvas>` 2D com conexões entre partículas reagindo ao item arrastado.
-- **Áudio Sintético Web Audio API (`src/sound.ts`):** 5 efeitos sonoros 100% offline + botão de mudo.
-- **Canvas Infinito com Zoom & Pan:** roda do mouse / pinça para zoom (60%–170%), botão do meio / arrastar fundo / setas para câmera, caixa de seleção múltipla, `Ctrl+Z`, `Ctrl+C`/`Ctrl+V`, `Delete` e botão direito para apagar.
-- **Arrastar direto da Coleção + Lixeira:** puxe itens da coleção direto para fundir em 1 movimento, alvo brilhando em dourado, e arraste chips de volta para a coleção para remover.
-- **Modo Descoberta Rápida:** aura giratória + badge `✨ Novo` / `🌟 Único` sem travar o ritmo (opção Tela Cheia nas configurações).
-- **Coleção Turbinada + Extras:** filtro *Só Únicos*, *Ocultar/Restaurar*, 5 ordenações + inverter, **Desafio do Dia 100% offline**, **Conquistas 🏆** e **Dica Inteligente 💡** (com modo Priorizar Ramo Brasil 🇧🇷).
-- **Compatibilidade total com saves v1:** mesmos 3 slots no `localStorage` (`infinity-creator-slot-1/2/3`) + exportar/importar JSON.
-
-## Estrutura do repositório
-
-- `index.html` — build único jogável (v2.2), servido pelo GitHub Pages
-- `src/` — código-fonte atual (v2.x): `catalog.ts` (5.000 itens), `organic.ts` (fusões orgânicas), `game.ts`, `App.tsx`, componentes, som e storage
-- `scripts/` — testes automatizados do motor orgânico
-- `index.dev.html` — página de entrada do Vite para desenvolvimento (o `index.html` da raiz é o build publicado)
-- `v1-src-original/` — código-fonte original da v1, como nasceu
-- `CHANGELOG.md` — histórico de desenvolvimento, versão por versão
-
-## Como rodar e compilar
+## Como rodar, testar e compilar
 
 ```bash
 npm install
-cp index.dev.html index.html   # entrada do Vite (guarde o build publicado antes, se quiser)
-npm run dev                   # desenvolvimento local
-npm run test:organic          # valida o motor de fusões orgânicas
-npm run build                 # gera dist/index.html único autossuficiente
-npm run preview               # testa o build final localmente
+npm run dev          # desenvolvimento local
+npm run test:organic # valida catálogo (10k, Dijkstra/BFS, sufixos, emojis, concordância, custos e 50 conquistas)
+npm run build        # gera dist/index.html único autossuficiente
+npm run preview      # sobe prévia local em http://127.0.0.1:4173/
+npm run test:e2e     # roda 6 testes E2E reais no Chrome/Edge (drag, A→B, Par Espelho, bounce, zoom, dicas e conquistas)
 ```
 
 ## Créditos e Licença
 
-- Catálogo adaptado do dataset comunitário [InfiniteCraftWiki](https://github.com/expitau/InfiniteCraftWiki) (MIT), inspirado no *Infinite Craft* de Neal Agarwal.
-- Ramo Brasil, motor de fusões orgânicas, interface e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
-- Licença MIT — veja [LICENSE](LICENSE).
+- Catálogo base adaptado do dataset comunitário [InfiniteCraftWiki](https://github.com/expitau/InfiniteCraftWiki) (MIT), inspirado no *Infinite Craft* de Neal Agarwal.
+- Expansão v2.3 curada, Ramo Brasil, Ramo Murim & Cultivo, fusão direcional, motor orgânico, interface, testes e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
 
 *Created by Mlos*
