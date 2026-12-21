@@ -1,4 +1,4 @@
-// Testes automatizados do ∞ Infinity Creator ∞ v2.3 curada (10k itens, fusão direcional, novos espelhos, Murim, 50 conquistas, BFS diário).
+// Testes automatizados do ∞ Infinity Creator ∞ v2.5 (10.003 itens, operadores, limpeza de hubs, BFS exato, 50 conquistas).
 // Created by Mlos
 import assert from "node:assert/strict";
 import {
@@ -352,4 +352,62 @@ const minSteps = getDailyMinSteps(freshSave(), daily.item.id as number);
 assert.ok(minSteps !== null && minSteps >= 1);
 console.log(`PASS 10: Bônus append-only (10000 Buraco Branco, 10001 Minato Namikaze, 10002 Goku) + Streak & MinSteps (${minSteps}p) OK!`);
 
-console.log("\nTODOS OS TESTES DA V2.4 FINAL (P1 + P2 + P3) PASSARAM COM SUCESSO!");
+// 11) v2.5: Operador Humano, limpeza de hubs, Céu/Ovo/Muralha, maxBoard persistente e passos exatos do Desafio do Dia
+const opPairs: [string, string, string][] = [
+  ["Avião", "Humano", "Piloto"],
+  ["Comida", "Humano", "Chef"],
+  ["Machado", "Humano", "Lenhador"],
+  ["Peixe", "Humano", "Pescador"],
+  ["Mar", "Humano", "Marinheiro"],
+  ["Ferro", "Humano", "Ferreiro"],
+  ["Lâmpada", "Humano", "Cientista"],
+  ["Fogo", "Humano", "Bombeiro"],
+  ["Dragão", "Humano", "Domador"],
+  ["Churrasco", "Humano", "Gaúcho"],
+  ["Amazônia", "Humano", "Bandeirante"],
+  ["Boitatá", "Humano", "Curupira"],
+  ["Minato Namikaze", "Humano", "Naruto"],
+  ["Dragon Ball Z", "Humano", "Goku"],
+  // Limpeza de hubs bizarros
+  ["Peixe", "Espada", "Peixe-Espada"],
+  ["Árvore", "Churrasco", "Fogueira"],
+  ["Dragon Ball Z", "Fogo", "Super Saiyajin"],
+  // Novos operadores & X+X
+  ["Céu Limpo", "Fogo", "Sol"],
+  ["Lente", "Céu Limpo", "Telescópio"],
+  ["Fogo", "Ovo de Dragão", "Dragão"],
+  ["Muralha", "Muralha", "Castelo"],
+  ["Castelo", "Castelo", "Fortaleza"],
+  ["Poeira", "Brasa", "Cinza"],
+];
+for (const [pa, pb, expected] of opPairs) {
+  const ai = findCatId(pa);
+  const bi = findCatId(pb);
+  const res = combine(freshSave(), ai, bi);
+  assert.equal(res.noMatch, false, `v2.5 operador não pode dar noMatch: ${pa} + ${pb}`);
+  const got = itemInfo(res.save, res.resultId!).name;
+  assert.equal(got, expected, `v2.5 esperado ${pa} + ${pb} = ${expected}, recebeu ${got}`);
+}
+
+// Mesa Lotada (board-15) persiste após limpar a área quando maxBoard >= 15
+const peakSave: SaveData = { ...freshSave(), board: [], maxBoard: 15 };
+const peakAch = computeAchievements(peakSave).find((a) => a.id === "board-15")!;
+assert.equal(peakAch.unlocked, true, "Mesa Lotada deve permanecer desbloqueada quando maxBoard >= 15");
+
+// Desafio do Dia: cada fusão sugerida reduz EXATAMENTE -1 passo
+let dSave = freshSave();
+const dTarget = daily.item.id as number;
+let prevSteps = getDailyMinSteps(dSave, dTarget);
+assert.ok(prevSteps !== null && prevSteps >= 3, `Desafio deveria ter >=3 passos iniciais, viu ${prevSteps}`);
+for (let k = 0; k < 3; k++) {
+  const dh = findSmartHint(dSave, "daily", dTarget);
+  assert.ok(dh !== null);
+  assert.equal(dh.stepsToTarget, prevSteps, "Banner e modal devem reportar exatamente o mesmo número de passos");
+  dSave = combine(dSave, dh.a, dh.b).save;
+  const nextSteps = getDailyMinSteps(dSave, dTarget)!;
+  assert.ok(nextSteps <= prevSteps! - 1, `Passo ${k + 1} deveria reduzir de ${prevSteps} para <= ${prevSteps! - 1}, viu ${nextSteps}`);
+  prevSteps = nextSteps;
+}
+console.log(`PASS 11: v2.5 Operadores (${opPairs.length}/${opPairs.length}), maxBoard persistente & Desafio -1 passo/fusão OK!`);
+
+console.log("\nTODOS OS TESTES DA V2.5 PASSARAM COM SUCESSO!");

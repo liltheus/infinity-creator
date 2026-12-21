@@ -1,4 +1,4 @@
-// Modais do ∞ Infinity Creator ∞ v2.4: Detalhes (multi-categorias + direcional),
+// Modais do ∞ Infinity Creator ∞ v2.5: Detalhes (ingredientes clicáveis + multi-categorias + direcional),
 // Dica Inteligente (Geral / Brasil / Desafio do Dia), 50 Conquistas e Configurações.
 // Created by Mlos
 import { useRef, useState } from "react";
@@ -38,6 +38,7 @@ export function ItemDetailModal({
   save,
   id,
   isHidden,
+  onSelectItem,
   onToggleHide,
   onAddToBoard,
   onClose,
@@ -45,6 +46,7 @@ export function ItemDetailModal({
   save: SaveData;
   id: ItemId;
   isHidden: boolean;
+  onSelectItem?: (id: ItemId) => void;
   onToggleHide: () => void;
   onAddToBoard: () => void;
   onClose: () => void;
@@ -119,9 +121,14 @@ export function ItemDetailModal({
                   key={idx}
                   className="flex flex-wrap items-center gap-1.5 text-sm font-semibold"
                 >
-                  <span className="chip px-2.5 py-1">
+                  <button
+                    type="button"
+                    title={`Ver detalhes de ${pa.name}`}
+                    onClick={() => onSelectItem?.(p.a)}
+                    className="chip px-2.5 py-1 hover:opacity-90"
+                  >
                     {pa.emoji} {pa.name}
-                  </span>
+                  </button>
                   <span
                     aria-hidden="true"
                     title={p.directed ? "Fusão direcional (a ordem importa!)" : "Fusão simétrica"}
@@ -129,9 +136,14 @@ export function ItemDetailModal({
                   >
                     {p.directed ? "→" : "+"}
                   </span>
-                  <span className="chip px-2.5 py-1">
+                  <button
+                    type="button"
+                    title={`Ver detalhes de ${pb.name}`}
+                    onClick={() => onSelectItem?.(p.b)}
+                    className="chip px-2.5 py-1 hover:opacity-90"
+                  >
                     {pb.emoji} {pb.name}
-                  </span>
+                  </button>
                   <span aria-hidden="true">=</span>
                   <span className="chip chip-new px-2.5 py-1">
                     {info.emoji} {info.name}
@@ -639,7 +651,7 @@ export function SettingsModal({
     const json = JSON.stringify(
       {
         jogo: "∞ Infinity Creator ∞",
-        versao: "2.4",
+        versao: "2.5",
         slot,
         exportadoEm: new Date().toISOString(),
         data,
@@ -705,7 +717,7 @@ export function SettingsModal({
 
         {/* Preferências v2 */}
         <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
-          Experiência v2.4
+          Experiência v2.5
         </h3>
         <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
@@ -740,16 +752,19 @@ export function SettingsModal({
                 Rápido mantém o ritmo sem travar a tela
               </div>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex shrink-0 gap-1.5">
               {(["quick", "fullscreen"] as const).map((mode) => {
                 const act = discoveryMode === mode;
+                const modeLabel = mode === "quick" ? "Rápido" : "Tela cheia";
                 return (
                   <button
                     key={mode}
                     type="button"
+                    data-discovery-mode={mode}
+                    aria-label={`Modo descoberta ${modeLabel}`}
                     aria-pressed={act}
                     onClick={() => onDiscoveryMode(mode)}
-                    className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                    className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-extrabold"
                     style={{
                       background: act ? "var(--accent)" : "var(--surface)",
                       color: act ? "var(--on-accent)" : "var(--dim)",
@@ -760,7 +775,7 @@ export function SettingsModal({
                     }}
                   >
                     {act ? "✓ " : ""}
-                    {mode === "quick" ? "Rápido" : "Tela cheia"}
+                    {modeLabel}
                   </button>
                 );
               })}
@@ -797,7 +812,7 @@ export function SettingsModal({
                   className="h-7 w-7 shrink-0 rounded-full"
                   style={{ background: t.swatch, border: "1px solid var(--border)" }}
                 />
-                <span className="flex-1 truncate">{t.label}</span>
+                <span className="flex-1 text-xs leading-tight sm:text-sm">{t.label}</span>
                 {act && (
                   <span className="text-xs font-extrabold" style={{ color: "var(--gold)" }}>
                     ✓

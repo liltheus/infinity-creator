@@ -320,6 +320,10 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pop-in, .board-pop, .discovery-in, .spark, .chip-pinwheel::before, .chip-shake {

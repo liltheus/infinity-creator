@@ -1,4 +1,4 @@
-// ∞ Infinity Creator ∞ v2 — Interface principal (Canvas Infinito, Constelação, Fusões Orgânicas)
+// ∞ Infinity Creator ∞ v2.5 — Interface principal (Canvas Infinito, Constelação, Operadores & Mobile)
 // Created by Mlos
 import {
   useCallback,
@@ -56,35 +56,46 @@ import {
 const MAX_BOARD_CHIPS = 120;
 const MERGE_WORLD_RADIUS = 72;
 
-// Repulsão leve anti-sobreposição: garante que chips novos não nasçam escondidos sob outro
+// Repulsão leve anti-sobreposição com suporte a limites visíveis do canvas
 function findFreeWorldPos(
   board: BoardChip[],
   targetX: number,
   targetY: number,
   excludeUids?: Set<string>,
+  bounds?: { minX: number; maxX: number; minY: number; maxY: number },
 ): { x: number; y: number } {
+  const inBounds = (x: number, y: number) =>
+    !bounds || (x >= bounds.minX && x <= bounds.maxX && y >= bounds.minY && y <= bounds.maxY);
+
+  const clampPos = (x: number, y: number) =>
+    !bounds
+      ? { x, y }
+      : {
+          x: Math.round(Math.max(bounds.minX, Math.min(bounds.maxX, x))),
+          y: Math.round(Math.max(bounds.minY, Math.min(bounds.maxY, y))),
+        };
+
   const overlaps = (x: number, y: number) =>
     board.some((c) => {
       if (excludeUids?.has(c.uid)) return false;
       return Math.abs(c.x - x) < 118 && Math.abs(c.y - y) < 46;
     });
 
-  const bx = Math.round(targetX);
-  const by = Math.round(targetY);
-  if (!overlaps(bx, by)) return { x: bx, y: by };
+  const start = clampPos(Math.round(targetX), Math.round(targetY));
+  if (!overlaps(start.x, start.y)) return start;
 
-  for (let ring = 1; ring <= 8; ring++) {
+  for (let ring = 1; ring <= 10; ring++) {
     const steps = 8 * ring;
     const rx = ring * 68;
     const ry = ring * 44;
     for (let i = 0; i < steps; i++) {
       const ang = (i / steps) * Math.PI * 2;
-      const cx = Math.round(bx + Math.cos(ang) * rx);
-      const cy = Math.round(by + Math.sin(ang) * ry);
-      if (!overlaps(cx, cy)) return { x: cx, y: cy };
+      const cx = Math.round(start.x + Math.cos(ang) * rx);
+      const cy = Math.round(start.y + Math.sin(ang) * ry);
+      if (inBounds(cx, cy) && !overlaps(cx, cy)) return { x: cx, y: cy };
     }
   }
-  return { x: bx + 36, y: by + 28 };
+  return clampPos(start.x + 36, start.y + 28);
 }
 
 let uidCounter = 0;
@@ -290,7 +301,12 @@ export function App() {
 
   const updateActiveSave = useCallback(
     (nextData: SaveData) => {
-      updateSlot(activeSlotRef.current, { ...nextData, camera: cameraRef.current });
+      const peakBoard = Math.max(nextData.maxBoard ?? 0, nextData.board.length);
+      updateSlot(activeSlotRef.current, {
+        ...nextData,
+        maxBoard: peakBoard,
+        camera: cameraRef.current,
+      });
     },
     [updateSlot],
   );
@@ -347,12 +363,29 @@ export function App() {
     );
   }, []);
 
+  // Limites visíveis da área em coordenadas de mundo (evita spawnar fora da tela!)
+  const getVisibleWorldBounds = useCallback(() => {
+    const rect = boardRef.current?.getBoundingClientRect();
+    const cam = cameraRef.current;
+    if (!rect || rect.width < 120 || rect.height < 120) return undefined;
+    const halfW = rect.width / 2;
+    const halfH = rect.height / 2;
+    const padX = Math.min(halfW * 0.42, 95) / cam.zoom;
+    const padYTop = Math.min(halfH * 0.42, 85) / cam.zoom;
+    const padYBottom = Math.min(halfH * 0.42, 90) / cam.zoom;
+    const minX = (-halfW - cam.x) / cam.zoom + padX;
+    const maxX = (halfW - cam.x) / cam.zoom - padX;
+    const minY = (-halfH - cam.y) / cam.zoom + padYTop;
+    const maxY = (halfH - cam.y) / cam.zoom - padYBottom;
+    if (minX >= maxX || minY >= maxY) return undefined;
+    return { minX, maxX, minY, maxY };
+  }, []);
+
   // Desafio diário e conquistas
   const todayKey = useMemo(() => todayDateKey(), []);
   const daily = useMemo(() => getDailyChallenge(todayKey), [todayKey]);
   const dailyCompleted = Boolean(currentSave.dailyDone?.includes(todayKey));
-  const showDailyBanner =
-    prefs.dailyDismissedDate !== todayKey && !dailyCompleted;
+  const showDailyBanner = prefs.dailyDismissedDate !== todayKey;
 
   const achievements = useMemo(() => computeAchievements(currentSave), [currentSave]);
   const unlockedAchCount = useMemo(
@@ -373,13 +406,14 @@ export function App() {
         return [];
       }
       const cam = cameraRef.current;
+      const bounds = getVisibleWorldBounds();
       let workingBoard = [...s.board];
       const created: BoardChip[] = [];
 
       for (const spec of specs) {
         const baseX = spec.pos ? spec.pos.x : -cam.x / cam.zoom;
         const baseY = spec.pos ? spec.pos.y : -cam.y / cam.zoom;
-        const free = findFreeWorldPos(workingBoard, baseX, baseY);
+        const free = findFreeWorldPos(workingBoard, baseX, baseY, undefined, bounds);
         const chip: BoardChip = {
           uid: nextUid(),
           id: spec.id,
@@ -395,7 +429,7 @@ export function App() {
       if (!silent) sound.playInstance(true);
       return created;
     },
-    [pushUndo, showToast, updateActiveSave],
+    [getVisibleWorldBounds, pushUndo, showToast, updateActiveSave],
   );
 
   // Adicionar item único na área
@@ -857,7 +891,11 @@ export function App() {
       if (longPressed) return;
 
       if (!moved) {
-        addItemToBoard(item.id);
+        if (showHidden) {
+          setDetailId(item.id);
+        } else {
+          addItemToBoard(item.id);
+        }
         return;
       }
 
@@ -1069,18 +1107,47 @@ export function App() {
     const cur = slotsRef.current[activeSlotRef.current - 1] ?? freshSave();
     if (cur.board.length === 0) return;
     pushUndo(cur.board);
-    const cols = Math.max(2, Math.min(6, Math.ceil(Math.sqrt(cur.board.length))));
-    const gapX = 148;
+
+    // Largura dinâmica baseada no nome real de cada chip (zero corte ou sobreposição!)
+    const estW = (id: ItemId) =>
+      Math.max(122, Math.min(280, 62 + itemInfo(cur, id).name.length * 8.6));
+    const maxRowW = Math.max(320, (boardRef.current?.clientWidth ?? 860) - 72);
+    const gapX = 16;
     const gapY = 58;
-    const rows = Math.ceil(cur.board.length / cols);
-    const nextBoard = cur.board.map((c, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      return {
-        ...c,
-        x: Math.round((col - (cols - 1) / 2) * gapX),
-        y: Math.round((row - (rows - 1) / 2) * gapY),
-      };
+
+    const rows: { chip: BoardChip; w: number }[][] = [];
+    let currentRow: { chip: BoardChip; w: number }[] = [];
+    let rowW = 0;
+
+    for (const c of cur.board) {
+      const w = estW(c.id);
+      const added = currentRow.length === 0 ? w : gapX + w;
+      if (currentRow.length > 0 && rowW + added > maxRowW) {
+        rows.push(currentRow);
+        currentRow = [{ chip: c, w }];
+        rowW = w;
+      } else {
+        currentRow.push({ chip: c, w });
+        rowW += added;
+      }
+    }
+    if (currentRow.length > 0) rows.push(currentRow);
+
+    const posMap = new Map<string, { x: number; y: number }>();
+    rows.forEach((row, rIdx) => {
+      const totalW =
+        row.reduce((acc, item) => acc + item.w, 0) + gapX * Math.max(0, row.length - 1);
+      let cursorX = -totalW / 2;
+      const y = Math.round((rIdx - (rows.length - 1) / 2) * gapY);
+      for (const item of row) {
+        posMap.set(item.chip.uid, { x: Math.round(cursorX + item.w / 2), y });
+        cursorX += item.w + gapX;
+      }
+    });
+
+    const nextBoard = cur.board.map((c) => {
+      const p = posMap.get(c.uid);
+      return p ? { ...c, x: p.x, y: p.y } : c;
     });
     setCamera({ x: 0, y: 0, zoom: 1 });
     updateActiveSave({ ...cur, board: nextBoard });
@@ -1393,6 +1460,7 @@ export function App() {
   };
 
   const changeDiscoveryMode = (mode: DiscoveryMode) => {
+    if (mode === "quick") setFullscreenDiscovery(null);
     setPrefs((p) => {
       const next = { ...p, discoveryMode: mode };
       saveV2Prefs(next);
@@ -1529,31 +1597,34 @@ export function App() {
           activeScreenPosRef={activeScreenPosRef}
         />
 
-        {/* Banner de Desafio Diário */}
+        {/* Banner de Desafio Diário (pendente ou concluído!) */}
         {showDailyBanner && (
           <div className="pointer-events-none absolute inset-x-0 top-2.5 z-20 flex justify-center px-3">
             <div
-              className="pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-lg"
+              className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-lg"
               style={{
-                background: "color-mix(in srgb, var(--surface) 90%, transparent)",
-                border: "1px solid var(--gold)",
+                background: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                border: dailyCompleted ? "1.5px solid #4ade80" : "1px solid var(--gold)",
                 backdropFilter: "blur(8px)",
               }}
             >
-              <span aria-hidden="true">🎯</span>
-              <span style={{ color: "var(--gold)" }} className="uppercase tracking-wide">
-                Desafio do Dia:
+              <span aria-hidden="true">{dailyCompleted ? "🏆" : "🎯"}</span>
+              <span
+                style={{ color: dailyCompleted ? "#4ade80" : "var(--gold)" }}
+                className="uppercase tracking-wide"
+              >
+                {dailyCompleted ? "Desafio concluído:" : "Desafio do Dia:"}
               </span>
               <span>
-                crie{" "}
+                {!dailyCompleted && "crie "}
                 <strong>
                   {daily.item.emoji} {daily.item.name}
                 </strong>
               </span>
-              {dailyMinSteps !== null && dailyMinSteps > 0 && (
+              {!dailyCompleted && dailyMinSteps !== null && dailyMinSteps > 0 && (
                 <span
                   className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
-                  title="Rota mínima exata a partir dos seus itens atuais"
+                  title="Número exato de fusões faltantes na rota sugerida"
                   style={{
                     background: "var(--surface2)",
                     border: "1px solid var(--border)",
@@ -1576,23 +1647,25 @@ export function App() {
                   🔥 {dailyStreak.current}d
                 </span>
               )}
-              <button
-                type="button"
-                title="Abrir dica rumo ao Desafio do Dia"
-                aria-label="Dica para o desafio do dia"
-                onClick={() => {
-                  setHintMode("daily");
-                  setShowHint(true);
-                }}
-                className="ml-0.5 rounded-full px-2 py-0.5 text-[11px] font-extrabold"
-                style={{
-                  background: "color-mix(in srgb, var(--gold) 22%, transparent)",
-                  border: "1px solid var(--gold)",
-                  color: "var(--gold)",
-                }}
-              >
-                💡 Dica
-              </button>
+              {!dailyCompleted && (
+                <button
+                  type="button"
+                  title="Abrir dica rumo ao Desafio do Dia"
+                  aria-label="Dica para o desafio do dia"
+                  onClick={() => {
+                    setHintMode("daily");
+                    setShowHint(true);
+                  }}
+                  className="ml-0.5 rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                  style={{
+                    background: "color-mix(in srgb, var(--gold) 22%, transparent)",
+                    border: "1px solid var(--gold)",
+                    color: "var(--gold)",
+                  }}
+                >
+                  💡 Dica
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Fechar desafio do dia"
@@ -1603,6 +1676,27 @@ export function App() {
                 ✕
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Toast discreto contido na área de combinação (nunca sobrepõe o Desafio do Dia nem a Coleção!) */}
+        {toast && (
+          <div
+            role="status"
+            className={`pop-in pointer-events-none absolute inset-x-3 z-40 flex justify-center ${
+              showDailyBanner ? "top-14" : "top-3"
+            }`}
+          >
+            <span
+              className="max-w-full rounded-full px-4 py-1.5 text-center text-xs font-extrabold shadow-2xl sm:text-sm"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--gold)",
+                color: "var(--text)",
+              }}
+            >
+              {toast}
+            </span>
           </div>
         )}
 
@@ -1735,179 +1829,202 @@ export function App() {
           />
         )}
 
-        {/* Controles flutuantes inferiores do Canvas (Undo, Zoom, Organizar/Limpar) */}
-        <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-20 flex items-end justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            {undoStack.length > 0 && (
-              <button
-                type="button"
-                title="Desfazer (Ctrl+Z)"
-                onClick={handleUndo}
-                className="chip flex h-9 items-center gap-1 px-3 text-xs font-extrabold"
-              >
-                ↩️ <span className="hidden sm:inline">Desfazer</span>
-              </button>
-            )}
-            {(Math.abs(camera.zoom - 1) > 0.03 || Math.abs(camera.x) > 40 || Math.abs(camera.y) > 40) && (
-              <button
-                type="button"
-                title="Resetar câmera e zoom"
-                onClick={() => setCamera({ x: 0, y: 0, zoom: 1 })}
-                className="chip flex h-9 items-center px-2.5 text-xs font-extrabold"
-              >
-                {Math.round(camera.zoom * 100)}%
-              </button>
-            )}
-            {lastFusion && (() => {
-              const fa = itemInfo(currentSave, lastFusion.a);
-              const fb = itemInfo(currentSave, lastFusion.b);
-              const fr = itemInfo(currentSave, lastFusion.result);
-              return (
-                <button
-                  type="button"
-                  title="Ver detalhes da última fusão"
-                  aria-label="Última fusão"
-                  onClick={() => setDetailId(lastFusion.result)}
-                  className="chip flex h-9 max-w-[17rem] items-center gap-1.5 px-3 text-xs font-bold"
-                >
-                  <span style={{ color: "var(--dim)" }} className="hidden sm:inline">
-                    Última:
-                  </span>
-                  <span className="truncate">
-                    {fa.emoji} {lastFusion.directed ? "→" : "+"} {fb.emoji} = {fr.emoji} {fr.name}
-                  </span>
-                  {lastFusion.hasMirrorHint && (
-                    <span
-                      className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
-                      style={{ background: "var(--gold)", color: "#1c1200" }}
-                    >
-                      🔄 Inverter!
-                    </span>
-                  )}
-                </button>
-              );
-            })()}
-          </div>
-
-          {/* Barra rápida do item selecionado */}
+        {/* Controles flutuantes inferiores do Canvas em 2 linhas (responsivo mobile 390px!) */}
+        <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-20 flex flex-col gap-1.5">
+          {/* Linha superior: Barra rápida do item selecionado */}
           {primarySelectedChip && (
-            <div
-              className="pointer-events-auto flex items-center gap-1 rounded-full px-2 py-1 shadow-xl"
-              style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-              }}
-            >
-              <span className="max-w-[8rem] truncate px-2 text-xs font-extrabold">
-                {itemInfo(currentSave, primarySelectedChip.id).emoji}{" "}
-                {itemInfo(currentSave, primarySelectedChip.id).name}
-              </span>
-              <button
-                type="button"
-                className="rounded-full px-2 py-1 text-xs font-bold"
-                style={{ color: "var(--accent2)" }}
-                onClick={() => setDetailId(primarySelectedChip.id)}
-              >
-                Detalhes
-              </button>
-              <button
-                type="button"
-                className="rounded-full px-2 py-1 text-xs font-bold"
-                style={{ color: "var(--accent2)" }}
-                onClick={() =>
-                  addItemToBoard(primarySelectedChip.id, {
-                    x: primarySelectedChip.x + 30,
-                    y: primarySelectedChip.y + 24,
-                  })
-                }
-              >
-                Duplicar
-              </button>
-              <button
-                type="button"
-                className="rounded-full px-2 py-1 text-xs font-bold"
-                style={{ color: "var(--accent)" }}
-                onClick={() => removeChips([primarySelectedChip.uid])}
-              >
-                Remover
-              </button>
-            </div>
-          )}
-
-          {selectedUids.length > 1 && (
-            <div
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full px-3 py-1 shadow-xl"
-              style={{
-                background: "var(--surface)",
-                border: "1px solid var(--gold)",
-              }}
-            >
-              <span className="text-xs font-extrabold">{selectedUids.length} selecionados</span>
-              <button
-                type="button"
-                className="rounded-full px-2 py-1 text-xs font-bold"
-                style={{ color: "var(--accent)" }}
-                onClick={() => removeChips(selectedUids)}
-              >
-                Apagar todos
-              </button>
-            </div>
-          )}
-
-          {/* Menu compacto da Área (Organizar / Repetidos / Limpar) */}
-          <div className="pointer-events-auto relative">
-            {showBoardMenu && (
+            <div className="flex justify-center">
               <div
-                className="pop-in absolute bottom-11 right-0 flex w-48 flex-col gap-1 rounded-2xl p-1.5 shadow-2xl"
+                className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full px-2 py-1 shadow-xl"
                 style={{
                   background: "var(--surface)",
                   border: "1px solid var(--border)",
                 }}
               >
+                <span className="max-w-[9rem] truncate px-2 text-xs font-extrabold">
+                  {itemInfo(currentSave, primarySelectedChip.id).emoji}{" "}
+                  {itemInfo(currentSave, primarySelectedChip.id).name}
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowBoardMenu(false);
-                    organizeBoardGrid();
-                  }}
-                  className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
-                  style={{ background: "var(--surface2)" }}
+                  className="shrink-0 rounded-full px-2 py-1 text-xs font-bold"
+                  style={{ color: "var(--accent2)" }}
+                  onClick={() => setDetailId(primarySelectedChip.id)}
                 >
-                  📐 Organizar em grade
+                  Detalhes
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowBoardMenu(false);
-                    removeDuplicateChips();
-                  }}
-                  className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
-                  style={{ background: "var(--surface2)" }}
+                  className="shrink-0 rounded-full px-2 py-1 text-xs font-bold"
+                  style={{ color: "var(--accent2)" }}
+                  onClick={() =>
+                    addItemToBoard(primarySelectedChip.id, {
+                      x: primarySelectedChip.x + 30,
+                      y: primarySelectedChip.y + 24,
+                    })
+                  }
                 >
-                  🧹 Remover repetidos
+                  Duplicar
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowBoardMenu(false);
-                    clearBoard();
-                  }}
-                  className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
-                  style={{ background: "var(--surface2)", color: "var(--accent)" }}
+                  className="shrink-0 rounded-full px-2 py-1 text-xs font-bold"
+                  style={{ color: "var(--accent)" }}
+                  onClick={() => removeChips([primarySelectedChip.uid])}
                 >
-                  🗑️ Limpar toda a área
+                  Remover
                 </button>
               </div>
-            )}
-            <button
-              type="button"
-              title="Ações da área (organizar / limpar)"
-              aria-label="Ações da área"
-              onClick={() => setShowBoardMenu((v) => !v)}
-              className="chip flex h-9 items-center gap-1 px-3 text-xs font-extrabold"
-            >
-              🧹 <span className="hidden sm:inline">Área</span>
-            </button>
+            </div>
+          )}
+
+          {selectedUids.length > 1 && (
+            <div className="flex justify-center">
+              <div
+                className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 shadow-xl"
+                style={{
+                  background: "var(--surface)",
+                  border: "1px solid var(--gold)",
+                }}
+              >
+                <span className="text-xs font-extrabold">{selectedUids.length} selecionados</span>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-full px-2 py-1 text-xs font-bold"
+                  style={{ color: "var(--accent)" }}
+                  onClick={() => removeChips(selectedUids)}
+                >
+                  Apagar todos
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Linha inferior: Desfazer/Zoom/Última à esquerda + Área à direita */}
+          <div className="flex items-end justify-between gap-2">
+            <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+              {undoStack.length > 0 && (
+                <button
+                  type="button"
+                  title="Desfazer (Ctrl+Z)"
+                  onClick={handleUndo}
+                  className="chip flex h-9 shrink-0 items-center gap-1 px-2.5 text-xs font-extrabold"
+                >
+                  ↩️ <span className="hidden sm:inline">Desfazer</span>
+                </button>
+              )}
+              {(Math.abs(camera.zoom - 1) > 0.03 || Math.abs(camera.x) > 40 || Math.abs(camera.y) > 40) && (
+                <button
+                  type="button"
+                  title="Resetar câmera e zoom"
+                  onClick={() => setCamera({ x: 0, y: 0, zoom: 1 })}
+                  className="chip flex h-9 shrink-0 items-center px-2.5 text-xs font-extrabold"
+                >
+                  {Math.round(camera.zoom * 100)}%
+                </button>
+              )}
+              {lastFusion && (() => {
+                const fa = itemInfo(currentSave, lastFusion.a);
+                const fb = itemInfo(currentSave, lastFusion.b);
+                const fr = itemInfo(currentSave, lastFusion.result);
+                return (
+                  <div className="chip flex h-9 min-w-0 max-w-[20rem] items-center gap-1 px-2 text-xs font-bold">
+                    <button
+                      type="button"
+                      title="Ver detalhes da última fusão"
+                      aria-label="Última fusão"
+                      onClick={() => setDetailId(lastFusion.result)}
+                      className="min-w-0 flex-1 truncate px-1 text-left"
+                    >
+                      <span style={{ color: "var(--dim)" }} className="hidden sm:inline">
+                        Última:{" "}
+                      </span>
+                      {fa.emoji} {lastFusion.directed ? "→" : "+"} {fb.emoji} = {fr.emoji} {fr.name}
+                    </button>
+                    {lastFusion.hasMirrorHint && (
+                      <button
+                        type="button"
+                        aria-label="Inverter última fusão"
+                        title={`Colocar ${fb.name} e ${fa.name} para testar a ordem inversa`}
+                        onClick={() => {
+                          const cam = cameraRef.current;
+                          const cx = Math.round(-cam.x / cam.zoom);
+                          const cy = Math.round(-cam.y / cam.zoom);
+                          const added = addItemsToBoard([
+                            { id: lastFusion.b, pos: { x: cx - 92, y: cy } },
+                            { id: lastFusion.a, pos: { x: cx + 92, y: cy } },
+                          ]);
+                          if (added.length === 2) {
+                            setSelectedUids([]);
+                            showToast(`🔄 Arraste ${fb.emoji} sobre ${fa.emoji} para o Par Espelho!`);
+                          }
+                        }}
+                        className="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
+                        style={{ background: "var(--gold)", color: "#1c1200" }}
+                      >
+                        🔄 Inverter!
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Menu compacto da Área (Organizar / Repetidos / Limpar) */}
+            <div className="pointer-events-auto relative shrink-0">
+              {showBoardMenu && (
+                <div
+                  className="pop-in absolute bottom-11 right-0 flex w-48 flex-col gap-1 rounded-2xl p-1.5 shadow-2xl"
+                  style={{
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBoardMenu(false);
+                      organizeBoardGrid();
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
+                    style={{ background: "var(--surface2)" }}
+                  >
+                    📐 Organizar em grade
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBoardMenu(false);
+                      removeDuplicateChips();
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
+                    style={{ background: "var(--surface2)" }}
+                  >
+                    🧹 Remover repetidos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBoardMenu(false);
+                      clearBoard();
+                    }}
+                    className="rounded-xl px-3 py-2 text-left text-xs font-bold hover:opacity-85"
+                    style={{ background: "var(--surface2)", color: "var(--accent)" }}
+                  >
+                    🗑️ Limpar toda a área
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                title="Ações da área (organizar / limpar)"
+                aria-label="Ações da área"
+                onClick={() => setShowBoardMenu((v) => !v)}
+                className="chip flex h-9 shrink-0 items-center gap-1 whitespace-nowrap px-3 text-xs font-extrabold"
+              >
+                🧹 <span className="hidden sm:inline">Área</span>
+              </button>
+            </div>
           </div>
         </div>
       </main>
@@ -2032,7 +2149,8 @@ export function App() {
                 <div className="relative flex min-w-0 flex-1 items-center">
                   <input
                     ref={searchInputRef}
-                    type="search"
+                    type="text"
+                    inputMode="search"
                     aria-label="Buscar na coleção"
                     placeholder="Buscar… (Ctrl+F)"
                     value={search}
@@ -2105,8 +2223,8 @@ export function App() {
                 </button>
               </div>
 
-              {/* Faixa rápida de categorias em 1 clique */}
-              <div className="no-scrollbar mt-1.5 flex items-center gap-1 overflow-x-auto pb-0.5">
+              {/* Faixa rápida de categorias em 1 clique (sem corte lateral) */}
+              <div className="mt-1.5 flex flex-wrap items-center gap-1 pb-0.5">
                 {(
                   [
                     { id: "todos", label: "Todos", emoji: "♾️" },
@@ -2114,7 +2232,6 @@ export function App() {
                     { id: "murim", label: "Murim", emoji: "🥋" },
                     { id: "animais", label: "Animais", emoji: "🐾" },
                     { id: "comida", label: "Comida", emoji: "🍽️" },
-                    { id: "natureza", label: "Natureza", emoji: "🌿" },
                   ] as const
                 ).map((q) => {
                   const act = catFilter === q.id;
@@ -2266,25 +2383,6 @@ export function App() {
         </div>
       )}
 
-      {/* Toast discreto */}
-      {toast && (
-        <div
-          role="status"
-          className="pop-in pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4"
-        >
-          <span
-            className="rounded-full px-4 py-1.5 text-xs font-extrabold shadow-2xl sm:text-sm"
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--gold)",
-              color: "var(--text)",
-            }}
-          >
-            {toast}
-          </span>
-        </div>
-      )}
-
       {/* Overlay tela cheia de descoberta (opcional nas Configurações) */}
       {fullscreenDiscovery && (
         <button
@@ -2333,6 +2431,7 @@ export function App() {
           save={currentSave}
           id={detailId}
           isHidden={hiddenSet.has(String(detailId))}
+          onSelectItem={(newId) => setDetailId(newId)}
           onToggleHide={() => toggleHideItem(detailId)}
           onAddToBoard={() => {
             addItemToBoard(detailId);

@@ -1,9 +1,9 @@
 {
   "name": "infinity-creator-v2",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
-  "description": "∞ Infinity Creator ∞ v2.4 — curadoria potente & criativa (10.000 itens em pt-BR, 361 fusões direcionais, 500+ pontes, X+X e 50 conquistas). Created by Mlos.",
+  "description": "∞ Infinity Creator ∞ v2.5 — operadores (Humano/Céu/Ovo), limpeza de hubs, 10.003 itens, 367 direcionais, UI mobile corrigida e 50 conquistas. Created by Mlos.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

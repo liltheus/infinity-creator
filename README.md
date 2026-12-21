@@ -1,10 +1,16 @@
-# ∞ Infinity Creator ∞ v2.4
+# ∞ Infinity Creator ∞ v2.5
 
 *Created by Mlos*
 
 Jogo de combinar elementos em português, 100% offline, jogável direto no navegador (PC e celular) e compilado em um único `index.html` autossuficiente.
 
-## Novidades da v2.4 Final (Curadoria Potente + Blocos P1, P2 e P3)
+## Novidades da v2.5 (Operadores, Limpeza de Hubs & Fixes do Playtest ao Vivo)
+
+- **10.003 itens preservados (`0..10002`):** compatibilidade total com saves v1–v2.4.
+- **Operadores & quebra de hubs-sumidouro:** fim do vazamento de categoria secundária no motor orgânico (`Humano` não vaza mais `"cidade"`), 17 novas regras de operador `Humano` (*Piloto, Chef, Lenhador, Pescador, Marinheiro, Ferreiro, Cientista, Bombeiro, Domador, Gaúcho, Bandeirante, Curupira, Naruto, Goku*...), operadores de *Céu/Espaço/Ovo*, 4 novos `X+X` (*Muralha→Castelo→Fortaleza, Ninja→Seita, Lente→Binóculos*) e overrides `Peixe+Espada=Peixe-Espada` / `Árvore+Churrasco=Fogueira`.
+- **Fixes reais de UI/UX & Mobile:** toast contido abaixo do Desafio do Dia, banner concluído em verde, contagem exata de passos (`-1` por fusão), barra inferior mobile em 2 linhas (`390×844`), `Organizar em grade` com largura dinâmica por chip, spawn limitado à área visível, botão `🔄 Inverter!` funcional na pílula `Última:`, ingredientes clicáveis nos detalhes, conquista `Mesa Lotada` persistente (`maxBoard`), busca sem duplo `×`, faixa de categorias sem corte, `Ocultos` abrindo detalhes e temas sem truncamento nas Configurações.
+
+## Base da v2.4 Final (Curadoria Potente + Blocos P1, P2 e P3)
 
 - **10.003 itens (IDs `0..9999` 100% preservados + 3 novos append-only):** *Buraco Branco (`10000`)*, *Minato Namikaze (`10001`)* e *Goku (`10002`)* — compatibilidade total com saves v1, v2, v2.2 e v2.3.
 - **367 fusões direcionais (`A → B ≠ B → A`):** mais que o dobro da v2.3 (`174` → `367`), com aviso sutil de *Par Espelho disponível ao inverter*.

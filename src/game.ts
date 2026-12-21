@@ -1,6 +1,6 @@
-// Motor do ∞ Infinity Creator ∞ v2.4: catálogo curado (10.000 itens),
+// Motor do ∞ Infinity Creator ∞ v2.5: catálogo curado (10.003 itens),
 // fusão direcional (A -> B ≠ B -> A), multi-categorias, Ramo Murim & Cultivo,
-// curadoria potente & criativa (500+ pontes, 361 direcionais, X+X e Desafio filtrado) e 50 conquistas.
+// operadores criativos (Humano/Céu/Ovo), limpeza de hubs e 50 conquistas.
 // Created by Mlos
 import { ITEMS, RECIPES } from "./catalog";
 import {
@@ -77,6 +77,8 @@ function itemCats(index: number, primary: string): string[] {
 const RECIPE_OVERRIDES: Record<string, number> = {
   "24|30": 3619, // Pedra + Árvore -> 🪓 Machado (era Rocha!)
   "30|3619": 117, // Árvore + Machado -> 🌲 Madeira
+  "57|1123": 1366, // Peixe + Espada -> 🐠 Peixe-Espada (era Farol!)
+  "30|179": 212, // Árvore + Churrasco -> 🔥 Fogueira (era Amazônia!)
 };
 
 export function catalogItem(index: number): ItemInfo {
@@ -193,6 +195,7 @@ export interface SaveData {
   dailyDone?: string[];
   directedDone?: string[];
   mirrorPairs?: string[];
+  maxBoard?: number;
 }
 
 export function freshSave(): SaveData {
@@ -207,6 +210,7 @@ export function freshSave(): SaveData {
     dailyDone: [],
     directedDone: [],
     mirrorPairs: [],
+    maxBoard: 4,
     camera: { x: 0, y: 0, zoom: 1 },
     board: [
       { uid: "b0", id: 0, x: -95, y: -50 },
@@ -283,7 +287,8 @@ export function migrateSave(raw: SaveData): SaveData {
     Array.isArray(raw.hidden) &&
     Array.isArray(raw.dailyDone) &&
     Array.isArray(raw.directedDone) &&
-    Array.isArray(raw.mirrorPairs)
+    Array.isArray(raw.mirrorPairs) &&
+    typeof raw.maxBoard === "number"
   ) {
     return raw;
   }
@@ -297,6 +302,7 @@ export function migrateSave(raw: SaveData): SaveData {
     dailyDone: Array.isArray(raw.dailyDone) ? raw.dailyDone : [],
     directedDone: Array.isArray(raw.directedDone) ? raw.directedDone : [],
     mirrorPairs: Array.isArray(raw.mirrorPairs) ? raw.mirrorPairs : [],
+    maxBoard: Math.max(typeof raw.maxBoard === "number" ? raw.maxBoard : 0, board.length),
     camera: raw.camera ?? { x: 0, y: 0, zoom: 1 },
   };
 }
@@ -615,6 +621,63 @@ function isItemInCategory(id: number, catId: string): boolean {
   return EXTRA_CATS_V23[id]?.includes(catId) ?? false;
 }
 
+let _dailyPlanCache: { targetId: number; parentEdge: (GraphEdge | null)[] } | null = null;
+
+function collectMissingTree(
+  targetId: number,
+  parentEdge: (GraphEdge | null)[],
+  discNums: Set<number>,
+): Set<number> | null {
+  const missing = new Set<number>();
+  const visiting = new Set<number>();
+  const stack: { id: number; done: boolean }[] = [{ id: targetId, done: false }];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    if (discNums.has(cur.id)) continue;
+    if (cur.done) {
+      visiting.delete(cur.id);
+      missing.add(cur.id);
+      continue;
+    }
+    if (missing.has(cur.id)) continue;
+    if (visiting.has(cur.id)) return null; // ciclo
+    const pe = parentEdge[cur.id];
+    if (!pe) return null; // árvore quebrada
+    visiting.add(cur.id);
+    stack.push({ id: cur.id, done: true });
+    if (!discNums.has(pe.a)) stack.push({ id: pe.a, done: false });
+    if (!discNums.has(pe.b)) stack.push({ id: pe.b, done: false });
+  }
+  return missing;
+}
+
+function buildHintFromPlan(
+  targetId: number,
+  parentEdge: (GraphEdge | null)[],
+  discNums: Set<number>,
+  missing: Set<number>,
+): SmartHint | null {
+  for (const node of missing) {
+    const pe = parentEdge[node];
+    if (!pe) continue;
+    if (discNums.has(pe.a) && discNums.has(pe.b)) {
+      const row = ALL_ITEMS[pe.result];
+      if (!row) continue;
+      return {
+        a: pe.a,
+        b: pe.b,
+        result: pe.result,
+        resultCat: row[2],
+        directed: pe.directed,
+        hintMode: "daily",
+        stepsToTarget: missing.size,
+        dailyTarget: targetId,
+      };
+    }
+  }
+  return null;
+}
+
 export function findSmartHint(
   save: SaveData,
   modeOrBrasil: HintMode | boolean = "general",
@@ -632,9 +695,16 @@ export function findSmartHint(
     if (typeof id === "number") discNums.add(id);
   }
 
-  // Modo 3: 🎯 Rumo ao Desafio do Dia (BFS exato do estado atual até o alvo!)
+  // Modo 3: 🎯 Rumo ao Desafio do Dia (plano estável: sempre reduz -1 passo por fusão, nunca sobe!)
   if (mode === "daily" && dailyTargetId !== undefined && dailyTargetId >= 0 && dailyTargetId < CATALOG_SIZE) {
     if (!discNums.has(dailyTargetId)) {
+      // 1) Verifica o plano já salvo para este alvo (evita que a árvore troque e o contador suba!)
+      let cachedMissing: Set<number> | null = null;
+      if (_dailyPlanCache && _dailyPlanCache.targetId === dailyTargetId) {
+        cachedMissing = collectMissingTree(dailyTargetId, _dailyPlanCache.parentEdge, discNums);
+      }
+
+      // 2) Roda BFS do estado atual para achar a árvore (ou um atalho menor!)
       const adj = getForwardAdj();
       const dist = new Int32Array(CATALOG_SIZE).fill(-1);
       const parentEdge: (GraphEdge | null)[] = new Array(CATALOG_SIZE).fill(null);
@@ -658,14 +728,12 @@ export function findSmartHint(
         for (let i = 0; i < edges.length; i++) {
           const e = edges[i]!;
           if (!unlocked[e.a] || !unlocked[e.b]) continue;
-          // Checa se a receita (a,b) -> result não é mascarada por direcional
           if (!e.directed) {
             const ov = directedRecipeMap.get(`${e.a}>${e.b}`);
             if (ov !== undefined && ov !== e.result) continue;
           }
           if (dist[e.result] !== -1) continue;
-          const nextCost = Math.max(dist[e.a]!, dist[e.b]!) + 1;
-          dist[e.result] = nextCost;
+          dist[e.result] = Math.max(dist[e.a]!, dist[e.b]!) + 1;
           parentEdge[e.result] = e;
           unlocked[e.result] = 1;
           queue.push(e.result);
@@ -677,37 +745,28 @@ export function findSmartHint(
         if (found) break;
       }
 
-      if (found) {
-        const totalSteps = dist[dailyTargetId]!;
-        // Sobe pelos pais até achar o primeiro passo cujos dois ingredientes o jogador JÁ possui!
-        let cur = dailyTargetId;
-        const visited = new Set<number>();
-        while (cur !== -1 && !visited.has(cur)) {
-          visited.add(cur);
-          const pe = parentEdge[cur];
-          if (!pe) break;
-          if (discNums.has(pe.a) && discNums.has(pe.b)) {
-            const row = ALL_ITEMS[pe.result];
-            if (row) {
-              return {
-                a: pe.a,
-                b: pe.b,
-                result: pe.result,
-                resultCat: row[2],
-                directed: pe.directed,
-                hintMode: "daily",
-                stepsToTarget: totalSteps,
-                dailyTarget: dailyTargetId,
-              };
-            }
-          }
-          // Escolhe o ingrediente que ainda falta e tem maior distância
-          if (!discNums.has(pe.a) && !discNums.has(pe.b)) {
-            cur = dist[pe.a]! >= dist[pe.b]! ? pe.a : pe.b;
-          } else {
-            cur = !discNums.has(pe.a) ? pe.a : pe.b;
-          }
-        }
+      const freshMissing = found
+        ? collectMissingTree(dailyTargetId, parentEdge, discNums)
+        : null;
+
+      // Usa o plano com MENOR número de fusões reais (nunca troca por um plano maior!)
+      if (
+        cachedMissing &&
+        _dailyPlanCache &&
+        (!freshMissing || cachedMissing.size <= freshMissing.size)
+      ) {
+        const h = buildHintFromPlan(
+          dailyTargetId,
+          _dailyPlanCache.parentEdge,
+          discNums,
+          cachedMissing,
+        );
+        if (h) return h;
+      }
+      if (freshMissing) {
+        _dailyPlanCache = { targetId: dailyTargetId, parentEdge };
+        const h = buildHintFromPlan(dailyTargetId, parentEdge, discNums, freshMissing);
+        if (h) return h;
       }
     }
   }
@@ -937,7 +996,7 @@ export function computeAchievements(save: SaveData): Achievement[] {
   const dailyCount = save.dailyDone?.length ?? 0;
   const directedCount = save.directedDone?.length ?? 0;
   const mirrorCount = save.mirrorPairs?.length ?? 0;
-  const boardCount = save.board.length;
+  const peakBoard = Math.max(save.board.length, save.maxBoard ?? 0);
 
   const byCat = new Map<string, number>();
   const discNormNames = new Set<string>();
@@ -973,7 +1032,7 @@ export function computeAchievements(save: SaveData): Achievement[] {
     makeAch("alchemist-500", "escala", "Arquiteto do Universo", "Alcance 500 itens do catálogo.", "🌌", catalogCount, 500),
     makeAch("scale-1000", "escala", "Milhar Cósmico", "Alcance 1.000 itens descobertos.", "💫", catalogCount, 1000),
     makeAch("scale-2500", "escala", "Sábio do Laboratório", "Alcance 2.500 itens descobertos.", "📚", catalogCount, 2500),
-    makeAch("scale-5000", "escala", "Lenda do Infinito", "Alcance 5.000 itens — metade dos 10.000!", "♾️", catalogCount, 5000),
+    makeAch("scale-5000", "escala", "Lenda do Infinito", `Alcance 5.000 itens dos ${CATALOG_SIZE.toLocaleString("pt-BR")} do catálogo!`, "♾️", catalogCount, 5000),
 
     // ---- BRASIL (8) ----
     makeAch("brasil-1", "brasil", "Alô, Brasil!", "Descubra seu 1º item do Ramo Brasil.", "🇧🇷", brasilCount, 1),
@@ -993,7 +1052,7 @@ export function computeAchievements(save: SaveData): Achievement[] {
     makeAch("murim-25", "murim", "Espadachim Errante", "Descubra 25 itens de Murim & Cultivo.", "🗡️", murimCount, 25),
     makeAch("murim-50", "murim", "Ancião do Pavilhão", "Descubra 50 itens de Murim & Cultivo.", "📜", murimCount, 50),
     makeAch("murim-100", "murim", "Patriarca Imortal", "Descubra 100 itens de Murim & Cultivo.", "👑", murimCount, 100),
-    makeAch("murim-nuvem", "murim", "Rei Macaco dos Céus", "Crie a Nuvem Voadora com Sun Wukong.", "☁️", hasName("Nuvem Voadora"), 1),
+    makeAch("murim-nuvem", "murim", "Rei Macaco dos Céus", "Descubra a lendária Nuvem Voadora.", "☁️", hasName("Nuvem Voadora"), 1),
     makeAch("murim-tribulacao", "murim", "Sobrevivente da Tribulação", "Desencadeie a Tribulação Celestial.", "⛈️", hasName("Tribulação Celestial"), 1),
     makeAch("murim-dragao", "murim", "Domador de Dragões", "Descubra Dragão da Tempestade ou Dragão de Jade.", "🐉", hasName("Dragão da Tempestade") + hasName("Dragão de Jade"), 1),
 
@@ -1023,7 +1082,7 @@ export function computeAchievements(save: SaveData): Achievement[] {
     makeAch("all-cats", "maestria", "Explorador de Mundos", "Descubra itens em pelo menos 10 categorias.", "🧭", catsCount, 10),
     makeAch("daily-1", "maestria", "Desafio Concluído", "Complete 1 Desafio do Dia.", "🏆", dailyCount, 1),
     makeAch("tried-100", "maestria", "Laboratório Ativo", "Registre 100 combinações testadas neste slot.", "🔬", triedCount, 100),
-    makeAch("board-15", "maestria", "Mesa Lotada", "Reúna 15 chips ao mesmo tempo na área.", "🧩", boardCount, 15),
+    makeAch("board-15", "maestria", "Mesa Lotada", "Reúna 15 chips ao mesmo tempo na área.", "🧩", peakBoard, 15),
   ];
 
   return list;

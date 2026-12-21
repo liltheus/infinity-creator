@@ -4,6 +4,25 @@
 
 Histórico de desenvolvimento, tudo em 18/12/2026, a partir do hábito de jogar Infinite Craft e da ideia de ter uma versão própria, em português, com ramo Brasil.
 
+## v2.5 — Operadores (`Humano`/`Céu`/`Ovo`), Limpeza de Hubs & Fixes do Playtest ao Vivo
+
+- **Regra inviolável mantida:** todos os **10.003 IDs (`0..10002`)** preservados 100% — compatibilidade total com saves v1–v2.4.
+- **Operadores & quebra de hubs-sumidouro (achados no experimento de 92 testes `Humano + Tudo`):**
+  - `src/organic.ts`: fim do vazamento de categoria secundária (`Humano` não vaza mais `"cidade"` para gerar *Pão de Açúcar / Muralha / El Dorado / Ruínas*), regras de operador `humano` em 17 domínios, variação determinística em `catalogHits` (preservando `Zeus + Oceano = Poseidon`), expansão de `ENTITY_TRAITS` / `TOKEN_TRAITS` (Dragon Ball, Naruto, Frankenstein, Céu Limpo, Ovo de Dragão, Muralha, Machado, Lente, Lâmpada, Ovo) e backups em `SPECIFIC_PAIR_RULES`.
+  - `scripts/curated_recipes_v24.mjs`: 54 novas receitas artesanais (`Avião+Humano=Piloto`, `Comida+Humano=Chef`, `Machado+Humano=Lenhador`, `Peixe+Humano=Pescador`, `Mar+Humano=Marinheiro`, `Ferro+Humano=Ferreiro`, `Lâmpada+Humano=Cientista`, `Fogo+Humano=Bombeiro`, `Dragão+Humano=Domador`, `Churrasco+Humano=Gaúcho`, `Amazônia+Humano=Bandeirante`, `Boitatá+Humano=Curupira`, `Minato Namikaze+Humano=Naruto`, `Dragon Ball Z+Humano=Goku`, `Céu Limpo+Fogo=Sol`, `Lente+Céu Limpo=Telescópio`, `Fogo+Ovo de Dragão=Dragão`, `Poeira+Brasa=Cinza`, `Ferro+Muralha=Fortaleza`, `Dragon Ball Z+Nuvem Voadora=Goku`, `Dragon Ball Z+Fogo/Raio/Ouro=Super Saiyajin`) + 4 novos `X+X` (`Muralha→Castelo→Fortaleza`, `Ninja→Seita`, `Lente→Binóculos`).
+  - `RECIPE_OVERRIDES` em `src/game.ts`: `Peixe + Espada → 🐠 Peixe-Espada` *(era Farol)* e `Árvore + Churrasco → 🔥 Fogueira` *(era Amazônia)*.
+- **Fixes reais de UI/UX & Mobile:**
+  - **Toast contido no `<main>` abaixo do banner do Desafio do Dia:** nunca mais tampa o desafio nem invade a sidebar `Coleção`.
+  - **Banner do Desafio concluído:** permanece visível em verde (`🏆 Desafio concluído: ... · 🔥 Xd`) até o jogador fechar.
+  - **Contagem exata de passos do Desafio do Dia:** BFS agora conta exatamente os nós faltantes na árvore da receita (reduz `-1` passo por fusão sugerida, banner e modal sempre sincronizados!).
+  - **Barra inferior mobile em 2 linhas (`390×844`):** barra de seleção centralizada acima da linha de `Desfazer / Última / Área`, sem empurrar `Duplicar`, `Remover` ou `Área` pra fora da tela.
+  - **`Organizar em grade` com largura dinâmica por chip:** zero corte na borda esquerda e zero sobreposição em nomes longos.
+  - **`findFreeWorldPos` com limites visíveis do canvas:** `"Colocar os dois na área"` e cliques da coleção nunca mais spawnam fora da tela.
+  - **Pílula `Última:` com botão `🔄 Inverter!` funcional:** clicar no selo já coloca os 2 chips na ordem inversa para testar o Par Espelho.
+  - **`ItemDetailModal` com ingredientes clicáveis** para navegar na árvore de receitas.
+  - **Conquista `Mesa Lotada` (`maxBoard` persistente):** não reverte ao limpar a área; textos corrigidos em `Rei Macaco dos Céus` e `Lenda do Infinito`.
+  - **Polimentos:** busca sem duplo `×` (`type="text" inputMode="search"`), faixa rápida de categorias em `flex-wrap` sem corte lateral, clique esquerdo em `Ocultos` abre detalhes para restaurar, temas sem truncamento nas Configurações e versão `v2.5`.
+
 ## v2.4 Final — Curadoria Potente + Blocos P1 (UI), P2 (UX) e P3 (3 itens bônus append-only)
 
 - **Regra inviolável de compatibilidade:** índices `0..9999` 100% preservados; 3 novos itens pedidos pelo Matheus entraram em *append-only* nos IDs `10000..10002` (**`10.003`** itens totais, saves v1/v2/v2.2/v2.3 intactos).

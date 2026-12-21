@@ -1,4 +1,4 @@
-// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.4.
+// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.5.
 // Created by Mlos
 import { ITEMS } from "./catalog";
 import { CLEANUP_OVERRIDES, ITEMS_V23 } from "./expansion_v23";
@@ -233,6 +233,15 @@ const ENTITY_TRAITS: Record<string, Trait[]> = {
   "buraco branco": ["espaco", "luz", "tempo"],
   "minato namikaze": ["murim", "raio", "tempo", "humano"],
   goku: ["murim", "qi", "espaco", "guerra", "humano"],
+  "dragon ball": ["murim", "dragao", "qi"],
+  "dragon ball z": ["murim", "dragao", "qi", "guerra"],
+  "super saiyajin": ["murim", "qi", "raio", "guerra"],
+  kamehameha: ["murim", "qi", "luz", "guerra"],
+  shenlong: ["murim", "dragao", "magia"],
+  naruto: ["murim", "vento", "humano", "guerra"],
+  frankenstein: ["monstro", "raio", "humano"],
+  "ceu limpo": ["ceu", "luz"],
+  "ovo de dragao": ["dragao", "fogo"],
 };
 
 // Palavras-chave (substring/token no nome normalizado)
@@ -534,6 +543,11 @@ const TOKEN_TRAITS: Record<string, Trait[]> = {
   lanca: ["guerra", "metal"],
   flecha: ["guerra", "madeira"],
   forja: ["fogo", "metal"],
+  muralha: ["cidade", "pedra", "guerra"],
+  machado: ["madeira", "metal", "guerra"],
+  lente: ["tecnologia", "luz"],
+  lampada: ["tecnologia", "luz"],
+  ovo: ["animal", "comida"],
 };
 
 const CAT_SECONDARY_TRAITS: Record<string, Trait[]> = {
@@ -1461,10 +1475,147 @@ const ORGANIC_RULES: OrganicRule[] = [
   {
     a: "humano",
     b: "mar",
-    preferCatalog: ["Pirata", "Sereia", "Surfe"],
+    preferCatalog: ["Marinheiro", "Pescador", "Pirata", "Jangadeiro", "Sereia", "Surfe"],
     organic: [
       { name: "Navegador", emoji: "🧭", cat: "mar" },
       { name: "Mergulhador Abissal", emoji: "🤿", cat: "mar" },
+    ],
+  },
+  // ---- Operador Humano v2.5 (profissões, arquétipos & jornadas) ----
+  {
+    a: "humano",
+    b: "fogo",
+    preferCatalog: ["Bombeiro", "Ferreiro", "Cozinheiro"],
+    organic: [
+      { name: "Guardião das Chamas", emoji: "🔥", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "agua",
+    preferCatalog: ["Pescador", "Marinheiro", "Surfe"],
+    organic: [
+      { name: "Nadador", emoji: "🏊", cat: "mar" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "vento",
+    preferCatalog: ["Piloto", "Super-Herói", "Anjo"],
+    organic: [
+      { name: "Aviador", emoji: "✈️", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "arvore",
+    preferCatalog: ["Lenhador", "Carpinteiro", "Bandeirante"],
+    organic: [
+      { name: "Guarda Florestal", emoji: "🌲", cat: "natureza" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "madeira",
+    preferCatalog: ["Carpinteiro", "Lenhador"],
+    organic: [
+      { name: "Artesão", emoji: "🪵", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "metal",
+    preferCatalog: ["Ferreiro", "Cavaleiro", "Robô"],
+    organic: [
+      { name: "Armeiro", emoji: "⚒️", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "comida",
+    preferCatalog: ["Chef", "Cozinheiro"],
+    organic: [
+      { name: "Confeiteiro", emoji: "👨‍🍳", cat: "comida" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "animal",
+    preferCatalog: ["Domador", "Caçador", "Biólogo"],
+    organic: [
+      { name: "Veterinário", emoji: "🐾", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "dragao",
+    preferCatalog: ["Domador", "Caçador", "Guerreiro"],
+    organic: [
+      { name: "Cavaleiro de Dragão", emoji: "🐉", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "tecnologia",
+    preferCatalog: ["Cientista", "Astrônomo", "Ciborgue"],
+    organic: [
+      { name: "Inventor", emoji: "🔬", cat: "tecnologia" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "brasil",
+    preferCatalog: ["Gaúcho", "Sertanejo", "Bandeirante", "Jangadeiro"],
+    organic: [
+      { name: "Sambista", emoji: "🥁", cat: "brasil" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "murim",
+    preferCatalog: ["Cultivador", "Samurai", "Monge", "Sábio"],
+    organic: [
+      { name: "Artista Marcial", emoji: "🥋", cat: "murim" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "magia",
+    preferCatalog: ["Mago", "Sábio", "Herói"],
+    organic: [
+      { name: "Feiticeiro", emoji: "🧙", cat: "sobrenatural" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "guerra",
+    preferCatalog: ["Guerreiro", "Samurai", "Soldado", "Cavaleiro"],
+    organic: [
+      { name: "Estrategista", emoji: "⚔️", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "pedra",
+    preferCatalog: ["Pedreiro", "Arquiteto", "Ferreiro"],
+    organic: [
+      { name: "Escultor", emoji: "🗿", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "raio",
+    preferCatalog: ["Flash", "Super-Herói", "Cientista"],
+    organic: [
+      { name: "Velocista", emoji: "⚡", cat: "cultura-pop" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "musica",
+    preferCatalog: ["Músico", "Artista"],
+    organic: [
+      { name: "Compositor", emoji: "🎵", cat: "cultura-pop" },
     ],
   },
   // ---- Murim & Cultivo ----
@@ -1884,6 +2035,10 @@ const SELF_MERGE_BRIDGE: Record<string, string> = {
   lama: "Pântano",
   poeira: "Tempestade de Areia",
   fumaca: "Nuvem",
+  muralha: "Castelo",
+  castelo: "Fortaleza",
+  ninja: "Seita",
+  lente: "Binóculos",
 };
 
 // ---------- Rotas temáticas específicas (Nárnia, Rei da Noite, Megazord, Portal) ----------
@@ -2002,6 +2157,32 @@ const SPECIFIC_PAIR_RULES: SpecificPairRule[] = [
     matchB: ["espaco", "estrela", "galaxia"],
     preferCatalog: ["Goku"],
   },
+  // Backup orgânico dos operadores do playtest v2.5
+  {
+    matchA: ["dragon ball z", "dragon ball"],
+    matchB: ["humano", "nuvem voadora"],
+    preferCatalog: ["Goku"],
+  },
+  {
+    matchA: ["dragon ball z"],
+    matchB: ["fogo", "raio", "ouro"],
+    preferCatalog: ["Super Saiyajin", "Kamehameha"],
+  },
+  {
+    matchA: ["minato namikaze"],
+    matchB: ["humano"],
+    preferCatalog: ["Naruto"],
+  },
+  {
+    matchA: ["ceu limpo", "ceu"],
+    matchB: ["fogo"],
+    preferCatalog: ["Sol"],
+  },
+  {
+    matchA: ["fogo"],
+    matchB: ["ovo de dragao"],
+    preferCatalog: ["Dragão"],
+  },
 ];
 
 export function resolveOrganicFusion(
@@ -2081,10 +2262,12 @@ export function resolveOrganicFusion(
     }
   }
 
-  // Se um lado não teve traço primário específico mas tem categoria temática forte, tenta primário × secundário
-  if (primaryMatches.length === 0) {
-    for (const x of ta.all) {
-      for (const y of tb.all) {
+  // Se um lado não teve traço primário específico, só usa categoria secundária nesse lado (impede vazamento ex.: Humano -> "cidade"!)
+  if (primaryMatches.length === 0 && (ta.primary.size === 0 || tb.primary.size === 0)) {
+    const effA = ta.primary.size > 0 ? ta.primary : ta.all;
+    const effB = tb.primary.size > 0 ? tb.primary : tb.all;
+    for (const x of effA) {
+      for (const y of effB) {
         if (x === y) continue;
         // Exige que pelo menos UM dos traços seja primário (nunca secundário × secundário genérico)
         if (!ta.primary.has(x) && !tb.primary.has(y)) continue;
@@ -2124,8 +2307,24 @@ export function resolveOrganicFusion(
   }
 
   if (catalogHits.length > 0) {
-    // Prefere o primeiro candidato mais forte (determinístico e coerente, ex: Zeus + Oceano -> Poseidon!)
-    const picked = catalogHits[0]!;
+    // Regras de divindade mantêm o candidato #1 canônico (ex: Zeus + Oceano -> Poseidon!)
+    const hasGodRule = matchedRules.some((r) => r.a === "deus" || r.b === "deus");
+    if (hasGodRule || catalogHits.length === 1) {
+      return { kind: "catalog", catalogId: catalogHits[0]! };
+    }
+    const startIdx = h % catalogHits.length;
+    let picked = catalogHits[startIdx]!;
+    for (let i = 0; i < catalogHits.length; i++) {
+      const candId = catalogHits[(startIdx + i) % catalogHits.length]!;
+      const candName =
+        candId < ITEMS.length
+          ? (CLEANUP_OVERRIDES[candId]?.name ?? ITEMS[candId]?.[0] ?? "")
+          : (ITEMS_V23[candId - ITEMS.length]?.[0] ?? "");
+      if (candName && !alreadyTakenNames.has(normStr(candName))) {
+        picked = candId;
+        break;
+      }
+    }
     return { kind: "catalog", catalogId: picked };
   }
 
