@@ -1,4 +1,4 @@
-// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.5.
+// Motor de fusões orgânicas e trava anti-empilhamento do ∞ Infinity Creator ∞ v2.6.
 // Created by Mlos
 import { ITEMS } from "./catalog";
 import { CLEANUP_OVERRIDES, ITEMS_V23 } from "./expansion_v23";
@@ -49,7 +49,7 @@ function hashPair(s: string): number {
   return h >>> 0;
 }
 
-// Índice reverso do catálogo completo de 10.000 itens (nome normalizado -> índice)
+// Índice reverso do catálogo completo (10.050 itens: nome normalizado -> índice)
 let _catalogByNorm: Map<string, number> | null = null;
 export function getCatalogByNorm(): Map<string, number> {
   if (!_catalogByNorm) {
@@ -242,6 +242,54 @@ const ENTITY_TRAITS: Record<string, Trait[]> = {
   frankenstein: ["monstro", "raio", "humano"],
   "ceu limpo": ["ceu", "luz"],
   "ovo de dragao": ["dragao", "fogo"],
+  // v2.6 — Infinite Craft Clássicos & Operadores
+  "super saiyajin 2": ["murim", "qi", "raio", "guerra"],
+  "super saiyajin 3": ["murim", "qi", "raio", "guerra"],
+  "super saiyajin 4": ["murim", "qi", "animal", "lua", "guerra"],
+  "super saiyajin deus": ["murim", "qi", "deus", "fogo", "guerra"],
+  "super saiyajin blue": ["murim", "qi", "deus", "agua", "guerra"],
+  "instinto superior": ["murim", "qi", "deus", "espaco", "luz"],
+  vegeta: ["murim", "qi", "realeza", "guerra", "humano"],
+  piccolo: ["murim", "qi", "guerra", "monstro"],
+  freeza: ["espaco", "guerra", "sombra", "monstro"],
+  "majin boo": ["magia", "monstro", "comida", "sombra"],
+  broly: ["murim", "qi", "monstro", "guerra"],
+  gogeta: ["murim", "qi", "luz", "guerra"],
+  vegito: ["murim", "qi", "ouro", "guerra"],
+  sasuke: ["murim", "raio", "sombra", "guerra", "humano"],
+  kakashi: ["murim", "raio", "guerra", "humano"],
+  itachi: ["murim", "fogo", "sombra", "lua", "humano"],
+  madara: ["murim", "fogo", "espaco", "sombra", "guerra"],
+  kurama: ["murim", "animal", "fogo", "monstro"],
+  hokage: ["murim", "fogo", "realeza", "humano"],
+  luffy: ["mar", "guerra", "humano", "realeza"],
+  zoro: ["murim", "guerra", "mar", "humano"],
+  "rei dos piratas": ["mar", "realeza", "ouro", "humano"],
+  saitama: ["guerra", "humano", "luz"],
+  "gojo satoru": ["murim", "espaco", "magia", "luz", "humano"],
+  sukuna: ["murim", "sombra", "monstro", "morte", "realeza"],
+  tanjiro: ["murim", "agua", "fogo", "guerra", "humano"],
+  "sung jin-woo": ["murim", "sombra", "morte", "guerra", "humano"],
+  steve: ["cidade", "madeira", "pedra", "humano"],
+  herobrine: ["sombra", "morte", "magia", "monstro"],
+  "dragao do fim": ["dragao", "sombra", "espaco", "monstro"],
+  link: ["guerra", "magia", "humano"],
+  "master chief": ["espaco", "guerra", "tecnologia", "metal", "humano"],
+  "geralt de rivia": ["guerra", "magia", "animal", "monstro", "humano"],
+  sans: ["morte", "sombra", "magia", "musica"],
+  voldemort: ["magia", "sombra", "morte", "animal"],
+  exodia: ["deus", "magia", "ouro", "monstro"],
+  gigachad: ["humano", "pedra", "arte"],
+  chatgpt: ["tecnologia", "luz", "arte"],
+  "doom slayer": ["guerra", "fogo", "metal", "humano"],
+  "cacador de tesouros": ["humano", "ouro", "guerra"],
+  sonhador: ["humano", "ceu", "magia"],
+  "viajante do tempo": ["humano", "tempo", "espaco", "tecnologia"],
+  casal: ["humano", "amor"],
+  "alma gemea": ["humano", "amor", "magia"],
+  milionario: ["humano", "ouro", "cidade"],
+  explorador: ["humano", "terra", "mar"],
+  historiador: ["humano", "tempo", "arte"],
 };
 
 // Palavras-chave (substring/token no nome normalizado)
@@ -1618,6 +1666,39 @@ const ORGANIC_RULES: OrganicRule[] = [
       { name: "Compositor", emoji: "🎵", cat: "cultura-pop" },
     ],
   },
+  // ---- Operadores Humanos v2.6 (Tesouro, Céu Limpo, Tempo, Amor) ----
+  {
+    a: "humano",
+    b: "ouro",
+    preferCatalog: ["Caçador de Tesouros", "Milionário", "Rico"],
+    organic: [
+      { name: "Garimpeiro", emoji: "⛏️", cat: "cidade" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "ceu",
+    preferCatalog: ["Sonhador", "Astrônomo", "Piloto"],
+    organic: [
+      { name: "Observador do Céu", emoji: "☁️", cat: "abstratos" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "tempo",
+    preferCatalog: ["Viajante do Tempo", "Ancião", "Historiador", "Relojoeiro"],
+    organic: [
+      { name: "Crononauta", emoji: "⏳", cat: "espaco" },
+    ],
+  },
+  {
+    a: "humano",
+    b: "amor",
+    preferCatalog: ["Casal", "Romance", "Alma Gêmea", "Cupido"],
+    organic: [
+      { name: "Apaixonado", emoji: "❤️", cat: "abstratos" },
+    ],
+  },
   // ---- Murim & Cultivo ----
   {
     a: "murim",
@@ -2039,6 +2120,9 @@ const SELF_MERGE_BRIDGE: Record<string, string> = {
   castelo: "Fortaleza",
   ninja: "Seita",
   lente: "Binóculos",
+  "super saiyajin": "Super Saiyajin 2",
+  "super saiyajin 2": "Super Saiyajin 3",
+  "super saiyajin 3": "Super Saiyajin 4",
 };
 
 // ---------- Rotas temáticas específicas (Nárnia, Rei da Noite, Megazord, Portal) ----------

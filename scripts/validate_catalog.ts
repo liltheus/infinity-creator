@@ -1,4 +1,4 @@
-// Validador completo da v2.3 curada (10.000 itens, BFS no grafo efetivo,
+// Validador completo da v2.6 (10.050 itens append-only, BFS no grafo efetivo,
 // teto de sufixos <= 15, concordância de gênero, teto de emojis/⚙️ <= 60,
 // custos coerentes, zero emojis quebrados e 50 conquistas).
 // Created by Mlos
@@ -18,9 +18,9 @@ import {
 import { normStr } from "../src/organic.ts";
 
 export function validateCatalogV23(): void {
-  assert.equal(CATALOG_SIZE, 10003, `CATALOG_SIZE deve ser 10003, mas é ${CATALOG_SIZE}`);
-  assert.equal(ALL_ITEMS.length, 10003);
-  assert.equal(ITEMS_V23.length, 5003);
+  assert.equal(CATALOG_SIZE, 10050, `CATALOG_SIZE deve ser 10050, mas é ${CATALOG_SIZE}`);
+  assert.equal(ALL_ITEMS.length, 10050);
+  assert.equal(ITEMS_V23.length, 5050);
 
   // 1) Duplicatas, emojis quebrados, termos banidos e "Mega X" inventado
   const seenExact = new Map<string, number>();

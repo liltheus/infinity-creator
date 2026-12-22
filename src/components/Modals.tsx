@@ -1,4 +1,4 @@
-// Modais do ∞ Infinity Creator ∞ v2.5: Detalhes (ingredientes clicáveis + multi-categorias + direcional),
+// Modais do ∞ Infinity Creator ∞ v2.6: Detalhes (ingredientes clicáveis + multi-categorias + direcional),
 // Dica Inteligente (Geral / Brasil / Desafio do Dia), 50 Conquistas e Configurações.
 // Created by Mlos
 import { useRef, useState } from "react";
@@ -651,7 +651,7 @@ export function SettingsModal({
     const json = JSON.stringify(
       {
         jogo: "∞ Infinity Creator ∞",
-        versao: "2.5",
+        versao: "2.6",
         slot,
         exportadoEm: new Date().toISOString(),
         data,
@@ -717,7 +717,7 @@ export function SettingsModal({
 
         {/* Preferências v2 */}
         <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider" style={{ color: "var(--dim)" }}>
-          Experiência v2.5
+          Experiência v2.6
         </h3>
         <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>

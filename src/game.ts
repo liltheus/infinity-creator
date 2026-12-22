@@ -1,6 +1,6 @@
-// Motor do ∞ Infinity Creator ∞ v2.5: catálogo curado (10.003 itens),
+// Motor do ∞ Infinity Creator ∞ v2.6: catálogo curado (10.050 itens append-only),
 // fusão direcional (A -> B ≠ B -> A), multi-categorias, Ramo Murim & Cultivo,
-// operadores criativos (Humano/Céu/Ovo), limpeza de hubs e 50 conquistas.
+// clássicos do Infinite Craft, operadores criativos (Humano/Céu/Ovo/Tempo/Amor/Tesouro) e 50 conquistas.
 // Created by Mlos
 import { ITEMS, RECIPES } from "./catalog";
 import {
@@ -44,7 +44,7 @@ export interface ItemInfo {
   generated: boolean;
 }
 
-// Catálogo unificado de 10.000 itens (índices 0..4999 preservados para saves v1/v2!)
+// Catálogo unificado de 10.050 itens (índices 0..10002 preservados para saves v1–v2.5!)
 export const ALL_ITEMS: [string, string, string, number][] = [
   ...ITEMS.map((row, idx): [string, string, string, number] => {
     const ov = CLEANUP_OVERRIDES[idx];

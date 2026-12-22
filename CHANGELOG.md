@@ -4,6 +4,26 @@
 
 Histórico de desenvolvimento, tudo em 18/12/2026, a partir do hábito de jogar Infinite Craft e da ideia de ter uma versão própria, em português, com ramo Brasil.
 
+## v2.6 — Clássicos Infinite Craft (Append-Only `10.050`), Operadores Espelho & Limpeza das 5 Divergências
+
+- **Regra inviolável mantida:** índices `0..10002` 100% preservados; **47 novos itens append-only (`10003..10049` → `10.050` itens totais, saves v1–v2.5 intactos!)**.
+- **47 novos ícones inspirados no Infinite Craft original (`BONUS_ITEMS_V24`):**
+  - **Dragon Ball / Saiyajin (`10003..10015`):** *Super Saiyajin 2, Super Saiyajin 3, **Super Saiyajin 4** (`10005`), Super Saiyajin Deus, Super Saiyajin Blue, Instinto Superior, Vegeta, Piccolo, Freeza, Majin Boo, Broly, Gogeta, Vegito* (+ cadeia `X+X`: `SSJ → SSJ2 → SSJ3 → SSJ4` e par espelho `Goku ↔ Vegeta = Gogeta / Vegito`).
+  - **Naruto, One Piece, Anime & Solo Leveling (`10016..10029`):** *Sasuke, Kakashi, Itachi, Madara, Kurama, Hokage, Luffy, Zoro, Rei dos Piratas, Saitama, Gojo Satoru, Sukuna, Tanjiro, Sung Jin-Woo*.
+  - **Games, Fantasia & Cultura Pop (`10030..10041`):** *Steve, Herobrine, Dragão do Fim, Link, Master Chief, Geralt de Rívia, Sans, Voldemort, Exodia, GigaChad, ChatGPT, Doom Slayer*.
+  - **Operadores & Arquétipos Humanos (`10042..10049`):** *Caçador de Tesouros, Sonhador, Viajante do Tempo, Casal, Alma Gêmea, Milionário, Explorador, Historiador*.
+- **4 novos Pares Espelho de Operadores Humanos (`367` → `377` direcionais!):**
+  - `Humano ↔ Tesouro` (*Caçador de Tesouros* / *Rico*)
+  - `Humano ↔ Céu Limpo` (*Sonhador* / *Astrônomo*)
+  - `Humano ↔ Tempo` (*Viajante do Tempo* / *Ancião*)
+  - `Amor ↔ Humano` (*Casal* / *Romance*)
+- **5 divergências não bloqueantes da auditoria v2.5 resolvidas:**
+  1. **E2E multiplataforma (`scripts/test_e2e_ui.mjs`):** agora detecta Chrome/Chromium/Edge em Windows, Linux e macOS + `CHROME_PATH` / `chromium.executablePath()`.
+  2. **Busca filtrada (`src/App.tsx`):** exibe **`filtrados / total`** (ex.: `0 / 6`) quando há filtro ativo em vez de `"Coleção 0"`.
+  3. **Emoji de `Brasa (81)`:** trocado de `🌋` para **`☄️`**, diferenciando de `Lava (6)` e `Vulcão (13)`.
+  4. **Comentários internos atualizados:** removidas referências antigas a `"10.000 itens"` em `game.ts`, `organic.ts`, `validate_catalog.ts`, `test_organic.ts`, `generate_expansion_v23.mjs` e `expansion_v23.ts`.
+  5. **Nota de build determinístico:** variação de ~3 kB entre Windows e Linux/VM é esperada por normalização de quebras de linha (CRLF/LF) e versão do bundler; conteúdo e `dist/index.html` compilados são funcionais e equivalentes.
+
 ## v2.5 — Operadores (`Humano`/`Céu`/`Ovo`), Limpeza de Hubs & Fixes do Playtest ao Vivo
 
 - **Regra inviolável mantida:** todos os **10.003 IDs (`0..10002`)** preservados 100% — compatibilidade total com saves v1–v2.4.

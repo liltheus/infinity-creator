@@ -1,9 +1,9 @@
 {
   "name": "infinity-creator-v2",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
-  "description": "∞ Infinity Creator ∞ v2.5 — operadores (Humano/Céu/Ovo), limpeza de hubs, 10.003 itens, 367 direcionais, UI mobile corrigida e 50 conquistas. Created by Mlos.",
+  "description": "∞ Infinity Creator ∞ v2.6 — 10.050 itens append-only (SSJ 4 + clássicos Infinite Craft), 377 direcionais, operadores Humanos e E2E multiplataforma. Created by Mlos.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

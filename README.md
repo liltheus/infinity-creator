@@ -1,10 +1,16 @@
-# ∞ Infinity Creator ∞ v2.5
+# ∞ Infinity Creator ∞ v2.6
 
 *Created by Mlos*
 
 Jogo de combinar elementos em português, 100% offline, jogável direto no navegador (PC e celular) e compilado em um único `index.html` autossuficiente.
 
-## Novidades da v2.5 (Operadores, Limpeza de Hubs & Fixes do Playtest ao Vivo)
+## Novidades da v2.6 (Append-Only `10.050`, Operadores Espelho & Auditoria v2.5)
+
+- **10.050 itens (IDs `0..10002` 100% preservados + 47 novos append-only `10003..10049`):** inspirados no Infinite Craft original, liderados por **`Super Saiyajin 4`**, cadeia `SSJ → SSJ2 → SSJ3 → SSJ4 → Deus → Blue → Instinto Superior`, *Vegeta, Gogeta ↔ Vegito, Sasuke, Itachi, Kurama, Hokage, Luffy, Zoro, Rei dos Piratas, Saitama, Gojo Satoru, Sukuna, Tanjiro, Sung Jin-Woo, Steve, Herobrine, Dragão do Fim, Link, Master Chief, Geralt de Rívia, Sans, Voldemort, Exodia, GigaChad, ChatGPT, Doom Slayer* e 8 arquétipos humanos.
+- **377 fusões direcionais (`A → B ≠ B → A`):** +5 pares espelho (`Goku ↔ Vegeta`, `Humano ↔ Tesouro`, `Humano ↔ Céu Limpo`, `Humano ↔ Tempo` e `Amor ↔ Humano`).
+- **Auditoria v2.5 limpa:** E2E multiplataforma (Windows/Linux/macOS + `CHROME_PATH`), busca filtrada mostrando `filtrados / total` (`0 / N`), `Brasa` com emoji `☄️` (diferente de `Lava 🌋`) e comentários internos atualizados para `10.050`. *(Obs.: pequena diferença de ~3 kB no build entre Windows e Linux/VM é normal por CRLF/bundler.)*
+
+## Base da v2.5 (Operadores, Limpeza de Hubs & Fixes do Playtest ao Vivo)
 
 - **10.003 itens preservados (`0..10002`):** compatibilidade total com saves v1–v2.4.
 - **Operadores & quebra de hubs-sumidouro:** fim do vazamento de categoria secundária no motor orgânico (`Humano` não vaza mais `"cidade"`), 17 novas regras de operador `Humano` (*Piloto, Chef, Lenhador, Pescador, Marinheiro, Ferreiro, Cientista, Bombeiro, Domador, Gaúcho, Bandeirante, Curupira, Naruto, Goku*...), operadores de *Céu/Espaço/Ovo*, 4 novos `X+X` (*Muralha→Castelo→Fortaleza, Ninja→Seita, Lente→Binóculos*) e overrides `Peixe+Espada=Peixe-Espada` / `Árvore+Churrasco=Fogueira`.

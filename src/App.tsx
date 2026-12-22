@@ -1,4 +1,4 @@
-// ∞ Infinity Creator ∞ v2.5 — Interface principal (Canvas Infinito, Constelação, Operadores & Mobile)
+// ∞ Infinity Creator ∞ v2.6 — Interface principal (10.050 itens, Operadores, Canvas Infinito & Mobile)
 // Created by Mlos
 import {
   useCallback,
@@ -2084,7 +2084,15 @@ export function App() {
               className="rounded-full px-2 py-0.5 text-xs font-bold"
               style={{ background: "var(--surface2)", color: "var(--dim)" }}
             >
-              {filteredCollection.length.toLocaleString("pt-BR")}
+              {(() => {
+                const visibleTotal = allDiscovered.length - hiddenSet.size;
+                const isFiltered =
+                  !showHidden &&
+                  (search.trim() !== "" || catFilter !== "todos" || onlyUnique);
+                return isFiltered
+                  ? `${filteredCollection.length.toLocaleString("pt-BR")} / ${visibleTotal.toLocaleString("pt-BR")}`
+                  : filteredCollection.length.toLocaleString("pt-BR");
+              })()}
             </span>
           </button>
 

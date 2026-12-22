@@ -1,4 +1,4 @@
-// Testes automatizados do ∞ Infinity Creator ∞ v2.5 (10.003 itens, operadores, limpeza de hubs, BFS exato, 50 conquistas).
+// Testes automatizados do ∞ Infinity Creator ∞ v2.6 (10.050 itens, Infinite Craft clássicos, operadores, 50 conquistas).
 // Created by Mlos
 import assert from "node:assert/strict";
 import {
@@ -26,9 +26,9 @@ function findCatId(name: string): number {
   return idx;
 }
 
-// 0) Validação global do catálogo v2.3 curado (10k, BFS efetivo 100%, teto sufixo/emoji, concordância, custos, 50 conquistas)
+// 0) Validação global do catálogo v2.6 (10.050, BFS efetivo 100%, teto sufixo/emoji, concordância, custos, 50 conquistas)
 validateCatalogV23();
-assert.equal(CATALOG_SIZE, 10003);
+assert.equal(CATALOG_SIZE, 10050);
 
 let save = freshSave();
 
@@ -410,4 +410,53 @@ for (let k = 0; k < 3; k++) {
 }
 console.log(`PASS 11: v2.5 Operadores (${opPairs.length}/${opPairs.length}), maxBoard persistente & Desafio -1 passo/fusão OK!`);
 
-console.log("\nTODOS OS TESTES DA V2.5 PASSARAM COM SUCESSO!");
+// 12) v2.6: 47 novos itens append-only (10003..10049 -> 10.050), Brasa≠Lava e 4 operadores Humanos espelho!
+assert.equal(itemInfo(save, 81).emoji, "☄️", "Brasa (81) deve ter emoji distinto de Lava (🌋)");
+assert.notEqual(itemInfo(save, 81).emoji, itemInfo(save, 6).emoji);
+assert.equal(findCatId("Buraco Branco"), 10000);
+assert.equal(findCatId("Minato Namikaze"), 10001);
+assert.equal(findCatId("Goku"), 10002);
+assert.equal(findCatId("Super Saiyajin 2"), 10003);
+assert.equal(findCatId("Super Saiyajin 3"), 10004);
+assert.equal(findCatId("Super Saiyajin 4"), 10005);
+assert.equal(findCatId("Instinto Superior"), 10008);
+assert.equal(findCatId("Gogeta"), 10014);
+assert.equal(findCatId("Vegito"), 10015);
+assert.equal(findCatId("Sung Jin-Woo"), 10029);
+assert.equal(findCatId("Steve"), 10030);
+assert.equal(findCatId("ChatGPT"), 10040);
+
+// Par espelho Goku ↔ Vegeta (Gogeta / Vegito)
+const rgv1 = combine(save, findCatId("Goku"), findCatId("Vegeta"));
+const rgv2 = combine(rgv1.save, findCatId("Vegeta"), findCatId("Goku"));
+assert.equal(itemInfo(rgv1.save, rgv1.resultId!).name, "Gogeta");
+assert.equal(itemInfo(rgv2.save, rgv2.resultId!).name, "Vegito");
+assert.equal(rgv2.isMirrorDiscovery, true);
+
+// 4 pares espelho de operadores Humanos pedidos pelo Matheus
+const mirrorOps: [string, string, string, string][] = [
+  ["Humano", "Tesouro", "Caçador de Tesouros", "Rico"],
+  ["Humano", "Céu Limpo", "Sonhador", "Astrônomo"],
+  ["Humano", "Tempo", "Viajante do Tempo", "Ancião"],
+  ["Amor", "Humano", "Casal", "Romance"],
+];
+for (const [a, b, resAB, resBA] of mirrorOps) {
+  const ia = findCatId(a);
+  const ib = findCatId(b);
+  const r1 = combine(freshSave(), ia, ib);
+  const r2 = combine(r1.save, ib, ia);
+  assert.equal(itemInfo(r1.save, r1.resultId!).name, resAB, `${a} → ${b} deveria dar ${resAB}`);
+  assert.equal(itemInfo(r2.save, r2.resultId!).name, resBA, `${b} → ${a} deveria dar ${resBA}`);
+  assert.equal(r2.isMirrorDiscovery, true);
+}
+
+// Cadeia Super Saiyajin -> 2 -> 3 -> 4 (Macaco / Lua)
+const s1 = combine(freshSave(), findCatId("Super Saiyajin"), findCatId("Raio"));
+assert.equal(itemInfo(s1.save, s1.resultId!).name, "Super Saiyajin 2");
+const s2 = combine(s1.save, s1.resultId!, findCatId("Raio"));
+assert.equal(itemInfo(s2.save, s2.resultId!).name, "Super Saiyajin 3");
+const s3 = combine(s2.save, s2.resultId!, findCatId("Macaco"));
+assert.equal(itemInfo(s3.save, s3.resultId!).name, "Super Saiyajin 4");
+console.log("PASS 12: v2.6 (10.050 itens append-only, SSJ→2→3→4, Goku↔Vegeta, 4 operadores espelho & Brasa☄️) OK!");
+
+console.log("\nTODOS OS TESTES DA V2.6 PASSARAM COM SUCESSO!");

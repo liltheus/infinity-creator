@@ -1,6 +1,6 @@
-// Teste E2E de UI com playwright-core (Chrome/Edge local) para o ∞ Infinity Creator ∞ v2.3.
-// Valida: carga inicial, micro-badge A → B, fusão direcional + Par Espelho,
-// bounce no noMatch (Fix #1 anti-empilhamento), zoom/pan + reset, Dica do Desafio e 50 Conquistas.
+// Teste E2E de UI com playwright-core (multiplataforma: Windows, Linux e macOS) para o ∞ Infinity Creator ∞ v2.6.
+// Valida: carga inicial (10.050), micro-badge A → B, fusão direcional + Par Espelho,
+// bounce no noMatch, zoom/pan + reset, Dica do Desafio, 50 Conquistas, mobile 390px e busca filtrada (0 / N).
 // Created by Mlos
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,14 +9,37 @@ import { chromium } from "playwright-core";
 const URL = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173/";
 
 const BROWSER_CANDIDATES = [
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-];
+  process.env.CHROME_PATH,
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  // Windows
+  String.raw`C:\Program Files\Google\Chrome\Application\chrome.exe`,
+  String.raw`C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`,
+  String.raw`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
+  String.raw`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
+  // Linux (CI / VMs)
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/snap/bin/chromium",
+  // macOS
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+].filter(Boolean);
 
-const executablePath = BROWSER_CANDIDATES.find((p) => fs.existsSync(p));
-assert.ok(executablePath, "Nenhum navegador Chrome/Edge encontrado para rodar E2E.");
+let executablePath = BROWSER_CANDIDATES.find((p) => fs.existsSync(p));
+if (!executablePath) {
+  try {
+    const pwExec = chromium.executablePath();
+    if (pwExec && fs.existsSync(pwExec)) executablePath = pwExec;
+  } catch {
+    // ignore
+  }
+}
+assert.ok(
+  executablePath,
+  "Nenhum navegador Chrome/Edge/Chromium encontrado para rodar E2E. Defina CHROME_PATH ou instale o Chromium.",
+);
 
 async function dragChipTo(page, sourceLocator, targetLocator, options = {}) {
   const srcBox = await sourceLocator.boundingBox();
@@ -62,12 +85,12 @@ try {
 
   // ---- TESTE 1: Carga inicial ----
   const headerText = await page.locator("header").innerText();
-  assert.ok(headerText.includes("4 / 10.003"), `Header deveria mostrar 4 / 10.003, mostrou: ${headerText}`);
+  assert.ok(headerText.includes("4 / 10.050"), `Header deveria mostrar 4 / 10.050, mostrou: ${headerText}`);
   assert.ok(headerText.includes("0/50"), `Header deveria mostrar 0/50, mostrou: ${headerText}`);
   for (const lbl of ["💧 Água", "🔥 Fogo", "🌬️ Vento", "🌍 Terra"]) {
     assert.equal(await boardChip(lbl).isVisible(), true, `Chip inicial '${lbl}' deveria estar visível`);
   }
-  console.log("E2E PASS 1: Carga inicial (4 / 10.003, 0/50, 4 chips básicos)");
+  console.log("E2E PASS 1: Carga inicial (4 / 10.050, 0/50, 4 chips básicos)");
 
   // ---- TESTE 2 & 3: Micro-badge A → B + Fusão direcional + Par Espelho ----
   let sawBadge = false;
@@ -80,8 +103,8 @@ try {
   assert.equal(sawBadge, true, "Micro-badge direcional '💧 → 🔥' deve aparecer durante o hover de arraste!");
   await page.waitForTimeout(250);
   const hAfter1 = await page.locator("header").innerText();
-  assert.ok(hAfter1.includes("5 / 10.003"), `Após Água→Fogo=Vapor, esperado 5 / 10.003, viu: ${hAfter1}`);
-  console.log("E2E PASS 2: Micro-badge '💧 → 🔥' visível & Água → Fogo = Vapor (5 / 10.003)");
+  assert.ok(hAfter1.includes("5 / 10.050"), `Após Água→Fogo=Vapor, esperado 5 / 10.050, viu: ${hAfter1}`);
+  console.log("E2E PASS 2: Micro-badge '💧 → 🔥' visível & Água → Fogo = Vapor (5 / 10.050)");
 
   // Recoloca Água e Fogo da coleção (clique simples coloca no canvas com repulsão)
   await collectionBtn("Água").click();
@@ -102,7 +125,7 @@ try {
   await dragChipTo(page, boardChip("🔥 Fogo"), boardChip("💧 Água"));
   await page.waitForTimeout(200);
   const hAfter2 = await page.locator("header").innerText();
-  assert.ok(hAfter2.includes("6 / 10.003"), `Após Fogo→Água=Água Fervente, esperado 6 / 10.003, viu: ${hAfter2}`);
+  assert.ok(hAfter2.includes("6 / 10.050"), `Após Fogo→Água=Água Fervente, esperado 6 / 10.050, viu: ${hAfter2}`);
   const toast2 = await page.locator('[role="status"]').innerText();
   assert.ok(toast2.includes("Par Espelho"), `Esperado toast de Par Espelho, viu: ${toast2}`);
   console.log(`E2E PASS 3: Fusão direcional espelho OK (${toast2})`);
@@ -319,7 +342,16 @@ try {
   assert.ok((await board2.locator('button[aria-label="🔥 Fogo"]').count()) >= 1, "Inverter deve colocar Fogo na área");
   assert.ok((await board2.locator('button[aria-label="💧 Água"]').count()) >= 1, "Inverter deve colocar Água na área");
   await ctx2.close();
-  console.log("E2E PASS 8: v2.5 (busca, toggle Tela cheia↔Rápido, ingredientes clicáveis, toast abaixo do Desafio, grade sem corte/sobreposição, mobile 390px, 🔄 Inverter!) OK!");
+
+  // 8h) Busca filtrada sem resultado mostra "0 / total" em vez de "Coleção 0"
+  const searchBox = page.locator('input[aria-label="Buscar na coleção"]');
+  await searchBox.fill("zzz_inexistente");
+  await page.waitForTimeout(100);
+  const colTitle = await page.locator('.collection-title-btn').innerText();
+  assert.ok(/0\s*\/\s*\d+/.test(colTitle), `Busca vazia deveria mostrar '0 / N', mostrou: ${colTitle}`);
+  await searchBox.fill("");
+  await page.waitForTimeout(80);
+  console.log(`E2E PASS 8: v2.6 (busca '${colTitle.replace(/\s+/g, " ").trim()}', toggle Tela cheia↔Rápido, ingredientes clicáveis, toast abaixo do Desafio, grade sem corte/sobreposição, mobile 390px, 🔄 Inverter!) OK!`);
 
   assert.equal(consoleErrors.length, 0, `Erros de runtime no console: ${consoleErrors.join(" | ")}`);
   console.log("\nTODOS OS 8 TESTES E2E DE UI PASSARAM COM SUCESSO!");

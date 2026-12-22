@@ -1,9 +1,9 @@
-// Gerador curado v2.3 do ∞ Infinity Creator ∞ (5.000 -> 10.000 itens, ZERO matriz cartesiana)
+// Gerador curado v2.6 do ∞ Infinity Creator ∞ (base 5.000 + expansão lexical + bônus append-only -> 10.050 itens)
 // - 17 módulos lexicais em scripts/lexicon_v23/*.mjs com identidade própria em pt-BR
-// - Preserva índices 0..4999 (append-only) para compatibilidade com saves v1/v2
+// - Preserva índices 0..10002 (append-only) para compatibilidade com saves v1–v2.5
 // - Resolve colisões de pares sem sobrescrever a única rota de nenhum item
 // - Calcula custos reais exatos via Dijkstra no grafo efetivo de runtime (inclui CLEANUP_OVERRIDES.cost)
-// - 3 novos pares direcionais espelho: Dragão↔Yin Yang, Sun Wukong↔Dragão, Fogo↔Oceano
+// - Suporta receitas direcionais (A -> B ≠ B -> A) e multi-categorias
 // Created by Mlos
 import fs from "node:fs";
 import path from "node:path";
@@ -63,6 +63,7 @@ const FIXED_EMOJI = {
   33: "🏖️",    // Baía
   55: "🌨️",    // Névoa (era 🌫️)
   62: "🛶",    // Rio
+  81: "☄️",    // Brasa (diferencia de Lava 🌋 e Vulcão 🌋 — fix auditoria v2.5)
   118: "⛵",    // Mar
   119: "🌔",    // Maré
   126: "🏭",    // Névoa de Poluição (era 🌫️)
@@ -339,7 +340,7 @@ if (ITEMS_V23.length !== 5000) {
   throw new Error(`Esperado exatamente 5000 novos itens dos 17 módulos, obteve ${ITEMS_V23.length}`);
 }
 
-// 2.1) Anexa os 3 itens bônus pedidos pelo Matheus em APPEND-ONLY (IDs 10000..10002 — ZERO alteração em 0..9999!)
+// 2.1) Anexa os itens bônus em APPEND-ONLY (IDs 10000+ — ZERO alteração em 0..9999!)
 for (const row of BONUS_ITEMS_V24) {
   const [rawName, rawEmoji, cat, cost, extraCats] = row;
   const name = rawName.trim();
@@ -1216,8 +1217,8 @@ for (const [k, v] of Object.entries(EXTRA_CATS)) {
   if (v.length > 0) cleanExtraCats[k] = v;
 }
 
-const fileContent = `// Expansão curada v2.3 do ∞ Infinity Creator ∞ — gerada por scripts/generate_expansion_v23.mjs
-// 5.000 -> 10.000 itens com identidade própria em pt-BR (ZERO matriz cartesiana!),
+const fileContent = `// Expansão curada v2.6 do ∞ Infinity Creator ∞ — gerada por scripts/generate_expansion_v23.mjs
+// ${BASE_ITEMS.length.toLocaleString("pt-BR")} base + ${(ITEMS_V23.length).toLocaleString("pt-BR")} expansão/bônus = ${allItems.length.toLocaleString("pt-BR")} itens em pt-BR (append-only, ZERO matriz cartesiana!),
 // custos exatos Dijkstra no grafo efetivo, Ramo Murim & Cultivo, Ramo Brasil,
 // receitas direcionais (A -> B ≠ B -> A) e multi-categorias.
 // Created by Mlos
