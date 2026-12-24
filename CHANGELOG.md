@@ -4,6 +4,32 @@
 
 Histórico de desenvolvimento, tudo em 18/12/2026, a partir do hábito de jogar Infinite Craft e da ideia de ter uma versão própria, em português, com ramo Brasil.
 
+## v3.0 (r2) — 50.000 itens, Rodada de Curadoria r2 (Auditoria Wang Zijin), IBGE & Receitas Reais ICW
+
+- **Regra inviolável mantida:** índices `0..10099` 100% preservados (*append-only*); `39.900` novos itens (`10100..49999` → **`50.000` itens exatos**), single-file gzip (`600,1 KB`, round-trip `~28 ms`) e grafo CSR `TypedArray` (BFS `50.000/50.000` em `~2,5 ms`).
+- **269/269 (100%) receitas autorais artesanais** com hard assert no compilador (corrigidos os 80 itens que caíam em fallback, incluindo os 70 conceitos profundos de Mundo Murim, *Baldur's Gate 3*, *Pick Me Up*, *Espada do Deus Demônio*, *Espada da Flor de Ameixa*, *Chama Divina*, *Lança Celestial*, *Absolute Sword Sense*, *Gu da Primavera e Outono*, *I Shall Seal the Heavens* e *Sistema de Cultivo*).
+- **Dead ends dos novos reduzidos de `83,8%` → `36,0%`** (`14.364/39.900`, abaixo dos `43,68%` da base!) via árvore larga, `109` receitas bônus reais do InfiniteCraftWiki e `4.834` pontes temáticas de 2ª rota dentro do mesmo grupo (`93.954` receitas totais no grafo).
+- **100% dos municípios brasileiros com UF real (IBGE):** cruzamento oficial com `5.571` municípios (`776` `wikidata-state` + `2.372` `state-chain`, zero cidade BR sem estado).
+- **Receitas sem `anchor` absurdo e zero fallbacks aleatórios:** substituído por `icw-real` (`469` primárias de `dat-1..10.json`), `wikidata-work` (`87`), `wikidata-country` (`5.853`), `subtype-keyword` (`1.752`), `country-chain` (`13.606`) e `subtype-chain` (`14.716`).
+- **Reequilíbrio & limpeza (959 ruídos filtrados):** `0` códigos `NGC`/`IC`, `0` `Soneto N`, `0` `PAT`/`DOP`/`IGP`, binômios latinos limpos, `plants_trees` expandida com flora migrada e lista curada BR/mundial (`natureza` primária de `4` → **`390`**), `18` artes marciais migradas para **`murim`** (`392` primários / `1.667` multi-cat — `Caratê`, `Jiu-Jitsu`, `Kendô`, `Pancrácio`, `Judô paralímpico`), teto de `Castelo` em `landmarks` (`333/2.370`) e traduções PT-BR/88 constelações.
+- **ICW (MIT) limpo em PT-BR:** `2.812` itens (`7,0%` — `194` allowlist traduzida + `2.618` `ICW ∩ Wikidata`, teto limpo sem injetar substantivos soltos em inglês ou word-salad) + **`578` receitas reais** do InfiniteCraftWiki (`469` primárias + `109` bônus).
+- **0 duplicados por `dedupeKey`** (sem pontuação/hífens), **emojis semânticos por palavra-chave/subtipo**, **Desafio do Dia curado** (365 datas só com itens reconhecíveis), **build reprodutível** (`.gitignore` + `@source` Tailwind v4 + `esbuild` em `devDependencies`), **docs/PWA v3.0** (`manifest.webmanifest`, `sw.js` `infinity-creator-v3.0`, `index.html`) e novos testes **`PASS 16..20`**.
+
+## v2.7 — Cultura Pop, Pontes Intuitivas, Dica Bússola, Caça Livre, Árvore, Segredos, Raridade & PWA Offline
+
+- **Regra inviolável mantida:** índices `0..10049` 100% preservados; **50 novos itens append-only (`10050..10099` → `10.100` itens totais, saves v1–v2.6 intactos!)**.
+- **Luffy Duplo (decisão explícita do Matheus):** removida a colisão antiga de `Pirata + Borracha = One Piece`; agora **`Borracha + Macaco = Luffy`** **E** **`Pirata + Borracha = Luffy`** (nos dois sentidos!), enquanto `One Piece` abre por `Pirata + Tesouro`, `Pirata + Anime` e `Luffy + Navio/Oceano/Mapa`.
+- **Pontes Intuitivas (custos verificados no validador):** `Ar (5)`, `Seiva (5)`, `Borracha (6)`, `Macaco (5)`, `Pirata (5)`, `Tempo (5)`, `Magia (5)`, `Qi (6)`, `Anime (6)`, `Desenho Animado (6)`, `Série (7)` + `Rato + Eletricidade = Pikachu`, `Coelho + Cenoura = Pernalonga` e desobstrução das pontes `in=1` pesadas do Brasil (*Sertão, São Paulo, Feijão, Mata Atlântica, Rio de Janeiro, Bahia, Minas Gerais*).
+- **50 novos itens (Animes, Desenhos Clássicos/BR & Séries):**
+  - **Mídia (`10050..10051`):** *Série, Desenho Animado*.
+  - **Animes (`10052..10069`):** *Saiyajin, Oozaru, Cell, Sanji, Nami, Chopper, Ichigo, Eren Yeager, Levi Ackerman, Gon, Killua, Light Yagami, Ryuk, Edward Elric, Guts, Seiya, Denji, Jiraiya*.
+  - **Desenhos (`10070..10084`):** *Ben 10, Aang, Hora de Aventura, Finn e Jake, Os Simpsons, Homer Simpson, Rick e Morty, Gravity Falls, Apenas um Show, Coragem, o Cão Covarde, Meninas Superpoderosas, Padrinhos Mágicos, Jovens Titãs, Mônica, Pato Donald*.
+  - **Séries (`10085..10099`):** *Chaves, Chapolin, Seu Madruga, Todo Mundo Odeia o Chris, Supernatural, The Boys, Homelander, Walter White, La Casa de Papel, Peaky Blinders, Arcane, Wandinha, Jon Snow, Eleven, Deku*.
+- **+14 Crossovers Direcionais (`377` → `405` triplas direcionais!):** *Goku ↔ Macaco (Oozaru / SSJ4)*, *Professor ↔ Química (Walter White / Breaking Bad)*, *Criança ↔ Relógio (Ben 10 / Viajante do Tempo)*, *Criança ↔ Barril (Chaves / Seu Madruga)*, *Humano ↔ Caderno (Light Yagami / Death Note)*, *Motosserra ↔ Demônio (Chainsaw Man / Denji)*, *Super-Herói ↔ Vilão (The Boys / Homelander)*, *Goku ↔ Naruto*, *Goku ↔ Saitama*, *Goku ↔ Luffy*, *Goku ↔ Superman*, *Luffy ↔ Naruto*, *Batman ↔ Homem-Aranha*, *Chaves ↔ Chapolin*.
+- **UI & Gameplay:** Contador de Segredos e selo `⇄` na coleção + filtro rápido `🎬 Pop`; Árvore de Receitas (2 níveis + seção *Usado em*) no `ItemDetailModal`; **Dica Bússola** em 8 modos com BFS temático; **Modo Caça Livre** alternando na pílula compacta do topo (nunca empurra o toast); **Som por Raridade** (`Comum/Épico/Lendário`) e `playMirror()` no Web Audio (0 KB).
+- **PWA Offline compatível com single-file:** `public/manifest.webmanifest`, `public/sw.js` (network-first HTML, cache-first assets, sem tocar em `localStorage`), ícones `icon.svg`, `icon-192.png` e `icon-512.png`, botão *Instalar* nas Configurações e registro seguro apenas em HTTP(S)/localhost.
+- **Testes:** `PASS 13` (regressão de intuição dos playtests + todos os novos sistemas), limites de custo das pontes em `validate_catalog.ts` e `E2E PASS 9` (9/9 testes no Chrome headless).
+
 ## v2.6 — Clássicos Infinite Craft (Append-Only `10.050`), Operadores Espelho & Limpeza das 5 Divergências
 
 - **Regra inviolável mantida:** índices `0..10002` 100% preservados; **47 novos itens append-only (`10003..10049` → `10.050` itens totais, saves v1–v2.5 intactos!)**.

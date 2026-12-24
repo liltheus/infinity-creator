@@ -1,10 +1,36 @@
-# ∞ Infinity Creator ∞ v2.6
+# ∞ Infinity Creator ∞ v3.0
 
 *Created by Mlos*
 
-Jogo de combinar elementos em português, 100% offline, jogável direto no navegador (PC e celular) e compilado em um único `index.html` autossuficiente.
+Jogo de combinar elementos em português, 100% offline (**PWA instalável**), compilado em um único `index.html` autossuficiente com **50.000 itens** (*single-file gzip* + grafo CSR `TypedArray`).
 
-## Novidades da v2.6 (Append-Only `10.050`, Operadores Espelho & Auditoria v2.5)
+## Novidades da v3.0 (50.000 itens — Rodada de Curadoria r2)
+
+- **50.000 itens exatos (`0..10099` 100% append-only + `39.900` novos `10100..49999`):** compatibilidade total com saves v1–v2.7.
+- **269/269 (100%) receitas autorais artesanais:** 50 do piloto (*Trunks, Ace, Igris, Ellie* custo 7, *Jin Mori* custo 8, *Sítio do Picapau Amarelo, Castelo Rá-Tim-Bum, Irmão do Jorel*) + **219 Murim/Cultivo/Manhwas/Favoritos** (incluindo pacote completo de *I Am the Fated Villain* — **Gu Changge**, *Yue Mingkong, Gu Xian'er, Su Qingge, Jiang Chuchu, Filho da Sorte, Ye Chen, Sistema do Vilão, Clã Imortal Gu, Wang Zijin* — *The Greatest Estate Developer, Nano Machine, Mount Hua, Northern Blade, Murim Login, Doctor's Rebirth, Reverend Insanity, Baldur's Gate 3* e os 70 conceitos profundos de Mundo Murim).
+- **Rodada de curadoria r2 (auditoria Wang Zijin):**
+  - **Dead ends derrubados de `83,8%` → `36,0%`** (`14.364/39.900`, melhor que os `43,68%` da base!) via árvore larga em grupos temáticos + receitas reais ICW + pontes de 2ª rota.
+  - **Estados reais do Brasil (`100%` via IBGE oficial):** todas as `3.182` cidades brasileiras (`brazil_cities`) têm UF real (`776` `wikidata-state` + `2.372` `state-chain`, zero cidade sem estado).
+  - **Receitas sem `anchor` absurdo e sem fallbacks aleatórios (`0`):** `subtype-keyword` (`1.752`), `wikidata-work` (`87`), `wikidata-country` (`5.852`), `country-chain` (`13.605`, mesmo país+bucket) e `subtype-chain` (`14.718`, mesmo bucket+subtipo).
+  - **InfiniteCraftWiki (MIT) limpo em PT-BR + receitas reais:** `2.812` itens limpos (`7,0%` — `194` allowlist traduzida + `2.618` `ICW ∩ Wikidata`, teto limpo sem injetar inglês genérico/word-salad) + **`578` receitas reais** extraídas de `dat-1..10.json` (`469` primárias `icw-real` + `109` bônus).
+  - **Reequilíbrio & limpeza:** `natureza` primária nos novos saltou de `4` → **`390`** (`plants_trees` + flora migrada + lista curada BR/mundial), artes marciais migradas para **`murim`** (`392` primários / `1.667` multi-cat — `Caratê`, `Jiu-Jitsu`, `Kendô`, `Pancrácio`, `Judô paralímpico`), `959` ruídos removidos (`0` códigos `NGC`/`IC`, `0` `Soneto N`, `0` `PAT`/`DOP`/`IGP`, binômios latinos), teto de `Castelo` em `landmarks` (`333/2.370`) e `Batalha/Guerra` em `historical_events` (`442/856`).
+  - **0 duplicados normalizados** mesmo ignorando pontuação/hífens (`dedupeKey`), **emojis semânticos por palavra-chave/subtipo** (`🥋`, `✈️`, `🙏`, `🏛️`, `🏙️`...) e **Desafio do Dia curado** (só base, autorais ou itens famosos `fame >= 55`).
+  - **Build 100% reprodutível & PWA v3.0:** Tailwind v4 restrito com `@source` (2 builds consecutivos = SHA-256 idêntico), `esbuild` declarado em `devDependencies`, `CACHE_NAME = "infinity-creator-v3.0"` e pacote `publish.zip` contendo apenas os arquivos estáticos de deploy na raiz.
+
+## Base da v2.7 (Pontes Intuitivas, Animes/Séries/Desenhos, Bússola, Caça Livre & PWA Offline)
+
+- **10.100 itens (IDs `0..10049` 100% preservados + 50 novos append-only `10050..10099`):** pacote completo de **Mídia/Pontes** (*Série, Desenho Animado*), **Animes** (*Saiyajin, Oozaru, Cell, Sanji, Nami, Chopper, Ichigo, Eren Yeager, Levi Ackerman, Gon, Killua, Light Yagami, Ryuk, Edward Elric, Guts, Seiya, Denji, Jiraiya*), **Desenhos Clássicos & BR** (*Ben 10, Aang, Hora de Aventura, Finn e Jake, Os Simpsons, Homer Simpson, Rick e Morty, Gravity Falls, Apenas um Show, Coragem o Cão Covarde, Meninas Superpoderosas, Padrinhos Mágicos, Jovens Titãs, Mônica, Pato Donald*) e **Séries & TV** (*Chaves, Chapolin, Seu Madruga, Todo Mundo Odeia o Chris, Supernatural, The Boys, Homelander, Walter White, La Casa de Papel, Peaky Blinders, Arcane, Wandinha, Jon Snow, Eleven, Deku*).
+- **Pontes Intuitivas & Luffy Duplo:** `Borracha + Macaco = Luffy` **E** `Pirata + Borracha = Luffy` (ambos os sentidos!), além de rotas curtas e naturais para *Ar (5), Seiva (5), Borracha (6), Macaco (5), Pirata (5), Qi (6), Tempo (5), Magia (5), Anime (6), Desenho Animado (6), Série (7), Dragon Ball, Pikachu, Pernalonga* e as pontes `in=1` pesadas do Brasil (*Sertão, São Paulo, Feijão, Mata Atlântica, Rio de Janeiro, Bahia, Minas Gerais*).
+- **405 fusões direcionais (`A → B ≠ B → A`):** +14 crossovers direcionais (*Goku ↔ Macaco*, *Professor ↔ Química*, *Criança ↔ Relógio*, *Criança ↔ Barril*, *Humano ↔ Caderno*, *Motosserra ↔ Demônio*, *Super-Herói ↔ Vilão*, *Goku ↔ Naruto*, *Goku ↔ Saitama*, *Goku ↔ Luffy*, *Goku ↔ Superman*, *Luffy ↔ Naruto*, *Batman ↔ Homem-Aranha*, *Chaves ↔ Chapolin*).
+- **Contador de Segredos & Selo `⇄` na coleção:** mostra quantas fusões inéditas estão prontas agora e sinaliza itens que participam de Par Espelho.
+- **Árvore de Receitas (2 níveis + "Usado em"):** o modal de detalhes exibe o card de segredos, sub-linhas da árvore de origem e todas as descobertas já feitas usando o item.
+- **Dica Bússola:** 8 modos (*Geral, Desafio, Caça Livre, Direcional, Brasil, Pop/Animes, Murim, Animais*) com ponte 2-passos e trilha BFS real até o ramo escolhido.
+- **Modo Caça Livre:** sorteia missões por tema na pílula compacta superior com contagem exata de passos e troca rápida.
+- **Som por Raridade & Par Espelho (Web Audio 0 KB):** timbres distintos para *Comum, Épico, Lendário / Desafio / Caça Livre* e *Par Espelho*.
+- **PWA Offline:** `manifest.webmanifest`, `sw.js` e ícones PNG/SVG compatíveis com `vite-plugin-singlefile` e sem tocar no `localStorage` dos saves.
+- **3 melhorias da auditoria Wang Zijin:** (1) `PASS 13` de regressão de intuição com os pares reais dos playtests; (2) validação de custo máximo das pontes básicas no `validate_catalog.ts`; (3) PWA seguro (só registra SW em HTTP(S)/localhost, zero erro em `file://`).
+
+## Base da v2.6 (Append-Only `10.050`, Operadores Espelho & Auditoria v2.5)
 
 - **10.050 itens (IDs `0..10002` 100% preservados + 47 novos append-only `10003..10049`):** inspirados no Infinite Craft original, liderados por **`Super Saiyajin 4`**, cadeia `SSJ → SSJ2 → SSJ3 → SSJ4 → Deus → Blue → Instinto Superior`, *Vegeta, Gogeta ↔ Vegito, Sasuke, Itachi, Kurama, Hokage, Luffy, Zoro, Rei dos Piratas, Saitama, Gojo Satoru, Sukuna, Tanjiro, Sung Jin-Woo, Steve, Herobrine, Dragão do Fim, Link, Master Chief, Geralt de Rívia, Sans, Voldemort, Exodia, GigaChad, ChatGPT, Doom Slayer* e 8 arquétipos humanos.
 - **377 fusões direcionais (`A → B ≠ B → A`):** +5 pares espelho (`Goku ↔ Vegeta`, `Humano ↔ Tesouro`, `Humano ↔ Céu Limpo`, `Humano ↔ Tempo` e `Amor ↔ Humano`).
@@ -52,7 +78,7 @@ npm run test:e2e     # roda 6 testes E2E reais no Chrome/Edge (drag, A→B, Par 
 
 ## Créditos e Licença
 
-- Catálogo base adaptado do dataset comunitário [InfiniteCraftWiki](https://github.com/expitau/InfiniteCraftWiki) (MIT), inspirado no *Infinite Craft* de Neal Agarwal.
-- Expansão v2.3/v2.4 curada, Ramo Brasil, Ramo Murim & Cultivo, fusão direcional, motor orgânico, interface, testes e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
+- Catálogo base e receitas comunitárias adaptados do dataset [InfiniteCraftWiki](https://github.com/expitau/InfiniteCraftWiki) (MIT), inspirado no *Infinite Craft* de Neal Agarwal.
+- Expansão v3.0 (50.000 itens, rodada de curadoria r2): dados estruturados do [Wikidata](https://www.wikidata.org/) (CC0), municípios/UFs oficiais do [IBGE](https://servicodados.ibge.gov.br/api/docs/localidades), 269 itens autorais (Murim, Manhwas, Brasil & Favoritos), motor orgânico, fusão direcional, interface, testes e engenharia: **Mlos** (em parceria com Wang Zijin e Scarlet).
 
 *Created by Mlos*
